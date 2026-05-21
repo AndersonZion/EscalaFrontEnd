@@ -15,6 +15,7 @@ import Preferences from "./pages/Preferences/Preferences";
 import PrivateRoute from "./components/PrivateRoute/PrivateRoute";
 import styles from "./App.module.css";
 import EmployeeList from "./pages/EmployeeList/EmployeeList";
+import FixedGroups from "./pages/FixedGroups/FixedGroups";
 
 function App() {
   return (
@@ -69,6 +70,14 @@ function App() {
                 element={
                   <PrivateRoute>
                     <Preferences />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/fixed-groups"
+                element={
+                  <PrivateRoute>
+                    <FixedGroups />
                   </PrivateRoute>
                 }
               />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { format } from "date-fns";
+import { format, addDays, getDay } from "date-fns";
 import { useSchedule } from "../../contexts/ScheduleContext";
 import styles from "./ManualGroupStartModal.module.css";
 
@@ -8,6 +8,18 @@ interface ManualGroupStartModalProps {
   onClose: () => void;
   initialDate?: Date;
 }
+
+// Função para encontrar o próximo dia útil (Sexta ou Sábado)
+const getNextWorkDay = (date: Date): Date => {
+  let nextDay = addDays(date, 1);
+  let dayOfWeek = getDay(nextDay);
+  // Enquanto não for Sexta (5) ou Sábado (6), avança um dia
+  while (dayOfWeek !== 5 && dayOfWeek !== 6) {
+    nextDay = addDays(nextDay, 1);
+    dayOfWeek = getDay(nextDay);
+  }
+  return nextDay;
+};
 
 const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
   isOpen,
@@ -87,11 +99,17 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       const starts = getManualGroupStarts();
-      const enrichedStarts = starts.map((start) => ({
-        ...start,
-        employee1Name: getEmployeeById(start.employee1Id)?.name || "",
-        employee2Name: getEmployeeById(start.employee2Id)?.name || "",
-      }));
+      const enrichedStarts = starts.map((start) => {
+        const configDate = new Date(start.startDate);
+        const nextWorkDay = getNextWorkDay(configDate);
+        return {
+          ...start,
+          employee1Name: getEmployeeById(start.employee1Id)?.name || "",
+          employee2Name: getEmployeeById(start.employee2Id)?.name || "",
+          configDate: configDate,
+          startWorkDate: nextWorkDay,
+        };
+      });
       setExistingStarts(enrichedStarts);
     }
   }, [isOpen, getManualGroupStarts, getEmployeeById]);
@@ -205,7 +223,7 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
               </select>
             </div>
             <div className={styles.formGroup}>
-              <label>📅 Data Inicial</label>
+              <label>📅 Data de Configuração</label>
               <input
                 type="date"
                 value={startDate}
@@ -213,6 +231,9 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
                 required
                 className={styles.input}
               />
+              <small className={styles.helperText}>
+                A escala começará no próximo dia útil (Sexta ou Sábado)
+              </small>
             </div>
             <div className={styles.formGroup}>
               <label>📌 Tipo do Dia</label>
@@ -223,7 +244,7 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
                     value="friday"
                     checked={dayType === "friday"}
                     onChange={() => setDayType("friday")}
-                  />{" "}
+                  />
                   🌙 Sexta-feira
                 </label>
                 <label className={styles.radioLabel}>
@@ -232,7 +253,7 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
                     value="saturday"
                     checked={dayType === "saturday"}
                     onChange={() => setDayType("saturday")}
-                  />{" "}
+                  />
                   ⭐ Sábado
                 </label>
               </div>
@@ -247,6 +268,7 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
               💾 Salvar Configuração
             </button>
           </form>
+
           {existingStarts.length > 0 && (
             <div className={styles.existingStarts}>
               <h3>📋 Configurações Atuais</h3>
@@ -254,12 +276,25 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
                 {existingStarts.map((start) => (
                   <div key={start.id} className={styles.startItem}>
                     <div className={styles.startInfo}>
-                      <span className={styles.startDate}>
-                        📅 {format(new Date(start.startDate), "dd/MM/yyyy")}
-                      </span>
-                      <span className={styles.startGroup}>
+                      <div className={styles.startDateRow}>
+                        <span className={styles.startDateLabel}>
+                          📅 Configurado em:
+                        </span>
+                        <span className={styles.startDateValue}>
+                          {format(start.configDate, "dd/MM/yyyy")}
+                        </span>
+                      </div>
+                      <div className={styles.startDateRow}>
+                        <span className={styles.startDateLabel}>
+                          📅 Início na escala:
+                        </span>
+                        <span className={styles.startDateValue}>
+                          {format(start.startWorkDate, "dd/MM/yyyy")}
+                        </span>
+                      </div>
+                      <div className={styles.startGroup}>
                         👥 {start.employee1Name} / {start.employee2Name}
-                      </span>
+                      </div>
                     </div>
                     <button
                       onClick={() => handleDelete(start.id)}
@@ -272,12 +307,14 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
               </div>
             </div>
           )}
+
           <div className={styles.infoBox}>
             <strong>📌 Regras respeitadas:</strong>
             <ul>
               <li>✅ Incompatibilidades entre funcionários</li>
               <li>✅ Preferências de disponibilidade</li>
               <li>✅ Apenas funcionários ativos</li>
+              <li>✅ A escala começa no próximo dia útil (Sexta/Sábado)</li>
             </ul>
           </div>
         </div>

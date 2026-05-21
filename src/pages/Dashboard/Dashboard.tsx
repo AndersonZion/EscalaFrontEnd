@@ -46,6 +46,15 @@ const Dashboard: React.FC = () => {
               <button className={styles.cardBtn}>Gerenciar →</button>
             </div>
           )}
+          <div
+            className={styles.card}
+            onClick={() => navigate("/fixed-groups")}
+          >
+            <div className={styles.cardIcon}>🔧</div>
+            <h3>Grupos Fixos</h3>
+            <p>Edite as duplas permanentemente</p>
+            <button className={styles.cardBtn}>Gerenciar →</button>
+          </div>
         </div>
       </div>
     </div>

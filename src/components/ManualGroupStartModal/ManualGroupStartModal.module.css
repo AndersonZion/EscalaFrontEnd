@@ -278,3 +278,40 @@
     align-items: flex-start;
   }
 }
+
+/* Adicione ao final do arquivo */
+
+.helperText {
+  font-size: 0.7rem;
+  color: #718096;
+  margin-top: 0.25rem;
+  display: block;
+}
+
+.startDateRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin-bottom: 0.25rem;
+}
+
+.startDateLabel {
+  font-size: 0.7rem;
+  color: #718096;
+  min-width: 100px;
+}
+
+.startDateValue {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #667eea;
+}
+
+.startGroup {
+  font-size: 0.8rem;
+  color: #2d3748;
+  font-weight: 500;
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed #e2e8f0;
+}

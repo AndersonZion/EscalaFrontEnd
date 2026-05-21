@@ -8,6 +8,8 @@ import {
   clearGroupsForMonth,
   saveManualGroupStarts,
   loadManualGroupStarts,
+  getFixedGroups,
+  clearFixedGroups,
 } from "../utils/scheduleGenerator";
 
 interface ScheduleContextType extends ScheduleState {
@@ -39,6 +41,10 @@ interface ScheduleContextType extends ScheduleState {
   currentMonth: number;
   setCurrentYearMonth: (year: number, month: number) => void;
   saveCurrentSchedule: () => void;
+  getFixedGroups: () => Employee[][];
+  updateFixedGroups: (groups: Employee[][]) => void;
+  resetFixedGroups: () => void;
+  clearFixedGroups: () => void;
 }
 
 const ScheduleContext = createContext<ScheduleContextType | undefined>(
@@ -89,7 +95,7 @@ const defaultEmployees: Employee[] = [
     id: "4",
     name: "Anderson Rocha",
     position: "Auxiliar",
-    email: "ana@exemplo.com",
+    email: "anderson@exemplo.com",
     phone: "(11) 97654-3210",
     department: "Operações",
     hireDate: "2024-01-05",
@@ -115,7 +121,7 @@ const defaultEmployees: Employee[] = [
     id: "6",
     name: "Laise Costa",
     position: "Garçonete",
-    email: "fernanda@exemplo.com",
+    email: "laise@exemplo.com",
     phone: "(11) 95432-1098",
     department: "Operações",
     hireDate: "2023-06-15",
@@ -144,6 +150,10 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     if (loadedManualStarts) {
       setState((prev) => ({ ...prev, manualGroupStarts: loadedManualStarts }));
     }
+
+    // Inicializar grupos fixos (cria se não existir)
+    getFixedGroups(defaultEmployees);
+
     // NÃO CARREGA NENHUMA ESCALA AUTOMATICAMENTE
     setState((prev) => ({ ...prev, schedules: [] }));
   }, []);
@@ -155,7 +165,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     }
   };
 
-  // Na função generateAndSaveSchedule, garantir que manualGroupStarts seja passado
   const generateAndSaveSchedule = async (
     year: number,
     month: number
@@ -165,7 +174,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     try {
       clearGroupsForMonth(year, month);
 
-      // IMPORTANTE: Passar as configurações manuais
       const newSchedules = generateScheduleForMonth(
         state.employees,
         year,
@@ -203,7 +211,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
       setCurrentMonth(month);
       return loadedSchedules;
     } else {
-      // Mês sem escala - estado vazio
       setState((prev) => ({ ...prev, schedules: [] }));
       setCurrentYear(year);
       setCurrentMonth(month);
@@ -333,6 +340,45 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
   const getManualGroupStartByDate = (date: string) =>
     state.manualGroupStarts.find((start) => start.startDate === date);
 
+  // ============================================
+  // FUNÇÕES PARA GERENCIAR GRUPOS FIXOS
+  // ============================================
+
+  const getFixedGroupsFromStorage = (): Employee[][] => {
+    return getFixedGroups(state.employees);
+  };
+
+  const updateFixedGroups = (groups: Employee[][]): void => {
+    // Converter grupos para o formato de storage (apenas IDs)
+    const groupsData = groups.map((group) => group.map((emp) => emp.id));
+    localStorage.setItem("fixedGroups", JSON.stringify(groupsData));
+    console.log("✅ Grupos fixos atualizados permanentemente");
+
+    // Recarregar a escala atual se existir
+    const currentSchedules = loadScheduleForMonth(currentYear, currentMonth);
+    if (currentSchedules && currentSchedules.length > 0) {
+      generateAndSaveSchedule(currentYear, currentMonth);
+    }
+  };
+
+  const resetFixedGroups = () => {
+    clearFixedGroups();
+    // Recriar grupos fixos
+    getFixedGroups(state.employees);
+    console.log("🔄 Grupos fixos resetados e recriados");
+
+    // Recarregar escala atual se existir
+    const currentSchedules = loadScheduleForMonth(currentYear, currentMonth);
+    if (currentSchedules && currentSchedules.length > 0) {
+      generateAndSaveSchedule(currentYear, currentMonth);
+    }
+  };
+
+  const clearFixedGroupsFromStorage = () => {
+    clearFixedGroups();
+    console.log("🗑️ Grupos fixos removidos");
+  };
+
   return (
     <ScheduleContext.Provider
       value={{
@@ -360,6 +406,10 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         currentMonth,
         setCurrentYearMonth,
         saveCurrentSchedule,
+        getFixedGroups: getFixedGroupsFromStorage,
+        updateFixedGroups,
+        resetFixedGroups,
+        clearFixedGroups: clearFixedGroupsFromStorage,
       }}
     >
       {children}
