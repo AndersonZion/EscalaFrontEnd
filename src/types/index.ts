@@ -24,8 +24,8 @@ export interface Employee {
   hireDate?: string;
   shift?: "day" | "night" | "rotating";
   status?: "active" | "inactive" | "vacation";
-  incompatibleWith?: string[]; // IDs dos funcionários incompatíveis
-  preference?: "friday" | "saturday" | "both"; // NOVO
+  incompatibleWith?: string[];
+  preference?: "friday" | "saturday" | "both";
 }
 
 export interface Schedule {
@@ -36,6 +36,17 @@ export interface Schedule {
   notes?: string;
 }
 
+// CORRIGIDO: ManualGroupStart sem employeeName (será buscado do Employee)
+export interface ManualGroupStart {
+  id: string;
+  employee1Id: string;
+  employee2Id: string;
+  startDate: string;
+  dayType: "friday" | "saturday";
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
@@ -44,6 +55,7 @@ export interface AuthState {
 export interface ScheduleState {
   schedules: Schedule[];
   employees: Employee[];
+  manualGroupStarts: ManualGroupStart[];
   loading: boolean;
   error: string | null;
 }

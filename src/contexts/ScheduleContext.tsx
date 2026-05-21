@@ -1,5 +1,5 @@
 import React, { createContext, useState, useEffect, ReactNode } from "react";
-import { Schedule, Employee, ScheduleState } from "../types";
+import { Schedule, Employee, ScheduleState, ManualGroupStart } from "../types";
 import {
   generateInitialSchedule,
   saveScheduleToStorage,
@@ -7,6 +7,8 @@ import {
   generateScheduleForMonth,
   getWorkDaysOfMonth,
   clearGroupsForMonth,
+  saveManualGroupStarts,
+  loadManualGroupStarts,
 } from "../utils/scheduleGenerator";
 
 interface ScheduleContextType extends ScheduleState {
@@ -22,6 +24,17 @@ interface ScheduleContextType extends ScheduleState {
   deleteEmployee: (id: string) => void;
   updateEmployeeInSchedule: (scheduleId: string, employeeId: string) => void;
   getWorkDaysOfMonth: (year: number, month: number) => Date[];
+  // NOVAS FUNÇÕES
+  addManualGroupStart: (
+    groupStart: Omit<ManualGroupStart, "id" | "createdAt" | "updatedAt">
+  ) => void;
+  updateManualGroupStart: (
+    id: string,
+    groupStart: Partial<ManualGroupStart>
+  ) => void;
+  deleteManualGroupStart: (id: string) => void;
+  getManualGroupStarts: () => ManualGroupStart[];
+  getManualGroupStartByDate: (date: string) => ManualGroupStart | undefined;
 }
 
 const ScheduleContext = createContext<ScheduleContextType | undefined>(
@@ -40,7 +53,7 @@ const defaultEmployees: Employee[] = [
     shift: "night",
     status: "active",
     incompatibleWith: [],
-    preference: "friday", // Prefere sexta
+    preference: "friday",
   },
   {
     id: "2",
@@ -53,7 +66,7 @@ const defaultEmployees: Employee[] = [
     shift: "day",
     status: "active",
     incompatibleWith: ["5"],
-    preference: "saturday", // Prefere sábado
+    preference: "saturday",
   },
   {
     id: "3",
@@ -66,11 +79,11 @@ const defaultEmployees: Employee[] = [
     shift: "night",
     status: "active",
     incompatibleWith: [],
-    preference: "both", // Pode ambos
+    preference: "both",
   },
   {
     id: "4",
-    name: "Kennedy Silva",
+    name: "Ana Costa",
     position: "Auxiliar",
     email: "ana@exemplo.com",
     phone: "(11) 97654-3210",
@@ -83,7 +96,7 @@ const defaultEmployees: Employee[] = [
   },
   {
     id: "5",
-    name: "Paulo PJ",
+    name: "Thor Lima",
     position: "Gerente",
     email: "thor@exemplo.com",
     phone: "(11) 96543-2109",
@@ -96,85 +109,7 @@ const defaultEmployees: Employee[] = [
   },
   {
     id: "6",
-    name: "Laise Monteiro",
-    position: "Garçonete",
-    email: "fernanda@exemplo.com",
-    phone: "(11) 95432-1098",
-    department: "Operações",
-    hireDate: "2023-06-15",
-    shift: "rotating",
-    status: "active",
-    incompatibleWith: [],
-    preference: "saturday",
-  },
-  {
-    id: "7",
-    name: "Luiz Ricardo da Cunha",
-    position: "Garçonete",
-    email: "fernanda@exemplo.com",
-    phone: "(11) 95432-1098",
-    department: "Operações",
-    hireDate: "2023-06-15",
-    shift: "rotating",
-    status: "active",
-    incompatibleWith: [],
-    preference: "saturday",
-  },
-  {
-    id: "8",
-    name: "Carlos Gomes",
-    position: "Garçonete",
-    email: "fernanda@exemplo.com",
-    phone: "(11) 95432-1098",
-    department: "Operações",
-    hireDate: "2023-06-15",
-    shift: "rotating",
-    status: "active",
-    incompatibleWith: [],
-    preference: "saturday",
-  },
-  {
-    id: "9",
-    name: "Vinicius Henrique piga",
-    position: "Garçonete",
-    email: "fernanda@exemplo.com",
-    phone: "(11) 95432-1098",
-    department: "Operações",
-    hireDate: "2023-06-15",
-    shift: "rotating",
-    status: "active",
-    incompatibleWith: [],
-    preference: "saturday",
-  },
-  {
-    id: "10",
-    name: "Gabriel christian",
-    position: "Garçonete",
-    email: "fernanda@exemplo.com",
-    phone: "(11) 95432-1098",
-    department: "Operações",
-    hireDate: "2023-06-15",
-    shift: "rotating",
-    status: "active",
-    incompatibleWith: [],
-    preference: "saturday",
-  },
-  {
-    id: "11",
-    name: "Vinicius Henrique",
-    position: "Garçonete",
-    email: "fernanda@exemplo.com",
-    phone: "(11) 95432-1098",
-    department: "Operações",
-    hireDate: "2023-06-15",
-    shift: "rotating",
-    status: "active",
-    incompatibleWith: [],
-    preference: "saturday",
-  },
-  {
-    id: "12",
-    name: "Anderson Silva",
+    name: "Fernanda Rocha",
     position: "Garçonete",
     email: "fernanda@exemplo.com",
     phone: "(11) 95432-1098",
@@ -193,18 +128,29 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
   const [state, setState] = useState<ScheduleState>({
     schedules: [],
     employees: defaultEmployees,
+    manualGroupStarts: [],
     loading: false,
     error: null,
   });
 
   useEffect(() => {
     const loadedSchedules = loadScheduleFromStorage();
+    const loadedManualStarts = loadManualGroupStarts();
+
     if (loadedSchedules && loadedSchedules.length > 0) {
       setState((prev) => ({ ...prev, schedules: loadedSchedules }));
     } else {
-      const initialSchedules = generateInitialSchedule(defaultEmployees);
+      const initialSchedules = generateInitialSchedule(
+        defaultEmployees,
+        undefined,
+        loadedManualStarts || []
+      );
       setState((prev) => ({ ...prev, schedules: initialSchedules }));
       saveScheduleToStorage(initialSchedules);
+    }
+
+    if (loadedManualStarts) {
+      setState((prev) => ({ ...prev, manualGroupStarts: loadedManualStarts }));
     }
   }, []);
 
@@ -253,13 +199,14 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   const generateMonthlySchedule = (year: number, month: number) => {
-    // Limpar os grupos salvos para este mês para forçar nova geração com rotação
     clearGroupsForMonth(year, month);
-
-    const newSchedules = generateScheduleForMonth(state.employees, year, month);
+    const newSchedules = generateScheduleForMonth(
+      state.employees,
+      year,
+      month,
+      state.manualGroupStarts
+    );
     saveState(newSchedules);
-
-    // Mostrar no console a composição dos grupos
     console.log(
       `✅ Escala do mês ${month + 1}/${year} regenerada com sucesso!`
     );
@@ -307,6 +254,64 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     return getWorkDaysOfMonth(year, month);
   };
 
+  // NOVAS FUNÇÕES - MANUAL GROUP STARTS
+  const addManualGroupStart = (
+    groupStart: Omit<ManualGroupStart, "id" | "createdAt" | "updatedAt">
+  ) => {
+    const newGroupStart: ManualGroupStart = {
+      ...groupStart,
+      id: Date.now().toString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      manualGroupStarts: [...prev.manualGroupStarts, newGroupStart],
+    }));
+
+    saveManualGroupStarts([...state.manualGroupStarts, newGroupStart]);
+  };
+
+  const updateManualGroupStart = (
+    id: string,
+    groupStart: Partial<ManualGroupStart>
+  ) => {
+    const updatedStarts = state.manualGroupStarts.map((start) =>
+      start.id === id
+        ? { ...start, ...groupStart, updatedAt: new Date().toISOString() }
+        : start
+    );
+
+    setState((prev) => ({
+      ...prev,
+      manualGroupStarts: updatedStarts,
+    }));
+
+    saveManualGroupStarts(updatedStarts);
+  };
+
+  const deleteManualGroupStart = (id: string) => {
+    const filteredStarts = state.manualGroupStarts.filter(
+      (start) => start.id !== id
+    );
+
+    setState((prev) => ({
+      ...prev,
+      manualGroupStarts: filteredStarts,
+    }));
+
+    saveManualGroupStarts(filteredStarts);
+  };
+
+  const getManualGroupStarts = () => {
+    return state.manualGroupStarts;
+  };
+
+  const getManualGroupStartByDate = (date: string) => {
+    return state.manualGroupStarts.find((start) => start.startDate === date);
+  };
+
   return (
     <ScheduleContext.Provider
       value={{
@@ -323,6 +328,11 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         deleteEmployee,
         updateEmployeeInSchedule,
         getWorkDaysOfMonth: getWorkDaysOfMonthFunction,
+        addManualGroupStart,
+        updateManualGroupStart,
+        deleteManualGroupStart,
+        getManualGroupStarts,
+        getManualGroupStartByDate,
       }}
     >
       {children}

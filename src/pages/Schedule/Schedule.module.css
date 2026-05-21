@@ -42,6 +42,33 @@
   font-size: 1rem;
 }
 
+/* ESTILOS PARA O BOTÃO E ACTION BAR */
+.actionBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1.5rem;
+}
+
+.manualStartBtn {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.manualStartBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+}
+
 .content {
   display: grid;
   grid-template-columns: 1fr 1.5fr;
@@ -84,7 +111,6 @@
     grid-template-columns: 1fr;
     gap: 1rem;
   }
-
   .calendarSection {
     position: static;
   }
@@ -94,22 +120,17 @@
   .container {
     padding: 1rem;
   }
-
-  .backButton {
-    margin-bottom: 1rem;
-    padding: 0.4rem 0.8rem;
-    font-size: 0.75rem;
+  .actionBar {
+    justify-content: stretch;
   }
-
-  .header h1 {
-    font-size: 1.5rem;
+  .manualStartBtn {
+    width: 100%;
+    justify-content: center;
   }
-
-  .header p {
-    font-size: 0.875rem;
-  }
-
   .infoBox {
     font-size: 0.75rem;
+  }
+  .header h1 {
+    font-size: 1.5rem;
   }
 }

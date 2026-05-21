@@ -49,12 +49,12 @@
   font-weight: 500;
 }
 
-.regenerateSection {
+.actionsSection {
   margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #fef3c7;
-  border-radius: 8px;
-  text-align: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 
 .regenerateBtn {
@@ -64,7 +64,7 @@
   padding: 0.5rem 1rem;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   font-weight: 600;
   transition: all 0.3s ease;
 }
@@ -74,10 +74,39 @@
   box-shadow: 0 4px 8px rgba(102, 126, 234, 0.4);
 }
 
-.regenerateNote {
-  font-size: 0.7rem;
-  color: #856404;
-  margin-top: 0.5rem;
+.detailsBtn {
+  background: #48bb78;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.detailsBtn:hover {
+  background: #38a169;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(72, 187, 120, 0.4);
+}
+
+.manualStartBtn {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.manualStartBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(245, 158, 11, 0.4);
 }
 
 .weekDays {
@@ -132,45 +161,32 @@
   background: #f7fafc;
 }
 
-/* Estilo padrão para dias selecionados (será sobrescrito por workDay.selected) */
 .selected {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border-color: #667eea;
 }
 
-/* Estilo para dias de trabalho (Sexta e Sábado) */
 .workDay {
   background: #fef3c7;
   border-color: #f59e0b;
   border-width: 2px;
 }
 
-/* Dias de trabalho selecionados - gradiente roxo */
 .workDay.selected {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border-color: #667eea;
 }
 
-/* Estilo para dias NÃO úteis (Domingo a Quinta) */
 .nonWorkDay {
   opacity: 0.7;
 }
 
-/* Dias não úteis selecionados - mantém fundo original, apenas borda e número mais escuro */
 .nonWorkDay.selected {
   background: white;
   border-color: #cbd5e0;
   opacity: 0.85;
-  color: #333;
-}
-
-/* Dias de outros meses selecionados */
-.otherMonth.selected {
-  background: #f7fafc;
-  opacity: 0.4;
-  border-color: #cbd5e0;
   color: #333;
 }
 
@@ -181,25 +197,17 @@
   transition: all 0.2s ease;
 }
 
-/* Cor do número do dia quando selecionado em dia de trabalho */
 .workDay.selected .dayNumber {
   color: white;
 }
 
-/* Cor do número do dia quando selecionado em dia não útil - mais escuro */
 .nonWorkDay.selected .dayNumber {
   color: #2d3748;
   font-weight: 700;
 }
 
-/* Cor do número em dia não útil normal */
 .nonWorkDay .dayNumber {
   color: #718096;
-}
-
-/* Hover em dias não úteis */
-.nonWorkDay:hover .dayNumber {
-  color: #4a5568;
 }
 
 .scheduleCount {
@@ -267,69 +275,6 @@
   border: 1px solid #cbd5e0;
 }
 
-@media (max-width: 768px) {
-  .calendar {
-    padding: 1rem;
-  }
-
-  .day {
-    padding: 0.25rem;
-    min-height: 60px;
-  }
-
-  .dayNumber {
-    font-size: 0.875rem;
-  }
-
-  .scheduleCount,
-  .noSchedule,
-  .noWorkDay {
-    font-size: 0.6rem;
-  }
-
-  .legend {
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .weekDay {
-    font-size: 0.7rem;
-  }
-}
-
-/* ============================================ */
-/* === INÍCIO - ESTILOS DA MODAL EM CARDS ===== */
-/* ============================================ */
-
-/* Botões de ação */
-.actionsSection {
-  margin-bottom: 1rem;
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.detailsBtn {
-  background: #48bb78;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.detailsBtn:hover {
-  background: #38a169;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(72, 187, 120, 0.4);
-}
-
-/* Layout duas colunas da modal */
 .modalTwoColumns {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -339,17 +284,6 @@
 .modalColumn {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-
-/* ===== CARDS DE GRUPOS FORMADOS ===== */
-.groupsSummary h3 {
-  color: #333;
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 2px solid #667eea;
-  display: inline-block;
 }
 
 .groupsCards {
@@ -367,12 +301,6 @@
   border: 1px solid #e2e8f0;
 }
 
-.groupCard:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-  border-color: #667eea;
-}
-
 .groupCardHeader {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   padding: 0.6rem 1rem;
@@ -383,7 +311,6 @@
   color: white;
   font-weight: 700;
   font-size: 0.85rem;
-  letter-spacing: 1px;
 }
 
 .groupCardBody {
@@ -402,11 +329,6 @@
   padding: 0.5rem;
   background: #edf2f7;
   border-radius: 10px;
-  transition: all 0.2s ease;
-}
-
-.groupCardMember:hover {
-  background: #e2e8f0;
 }
 
 .memberIcon {
@@ -438,47 +360,12 @@
   border-radius: 20px;
 }
 
-/* ===== CARDS DE SEQUÊNCIA DO CICLO ===== */
-.sequenceSummary h3 {
-  color: #333;
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 2px solid #48bb78;
-  display: inline-block;
-}
-
-.sequenceInfo {
-  font-size: 0.85rem;
-  color: #718096;
-  margin-bottom: 1rem;
-}
-
 .sequenceCards {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
   max-height: 450px;
   overflow-y: auto;
-  padding-right: 0.3rem;
-}
-
-.sequenceCards::-webkit-scrollbar {
-  width: 6px;
-}
-
-.sequenceCards::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 10px;
-}
-
-.sequenceCards::-webkit-scrollbar-thumb {
-  background: #cbd5e0;
-  border-radius: 10px;
-}
-
-.sequenceCards::-webkit-scrollbar-thumb:hover {
-  background: #a0aec0;
 }
 
 .sequenceCard {
@@ -495,7 +382,6 @@
 .sequenceCard:hover {
   background: #f7fafc;
   transform: translateX(4px);
-  border-color: #667eea;
 }
 
 .sequenceCardNumber {
@@ -509,7 +395,6 @@
   justify-content: center;
   font-weight: 700;
   font-size: 1rem;
-  font-family: monospace;
 }
 
 .sequenceCardContent {
@@ -545,7 +430,6 @@
   gap: 0.3rem;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #2d3748;
 }
 
 .sequenceCardArrow {
@@ -554,7 +438,6 @@
   font-size: 0.8rem;
 }
 
-/* Footer da modal */
 .modalFooter {
   margin-top: 1.5rem;
   padding-top: 1rem;
@@ -574,82 +457,37 @@
   color: #718096;
 }
 
-.modalEmpty p {
-  margin: 0.5rem 0;
-}
-
-/* ===== RESPONSIVIDADE DA MODAL ===== */
-@media (max-width: 1024px) {
-  .modalTwoColumns {
-    gap: 1.5rem;
-  }
-
-  .groupCardBody {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .groupCardMember {
-    width: 100%;
-  }
-
-  .groupCardDivider {
-    transform: rotate(90deg);
-  }
-
-  .sequenceCardContent {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
 @media (max-width: 768px) {
-  .actionsSection {
-    flex-direction: column;
+  .calendar {
+    padding: 1rem;
   }
-
-  .regenerateBtn,
-  .detailsBtn {
-    width: 100%;
+  .day {
+    padding: 0.25rem;
+    min-height: 60px;
   }
-
+  .dayNumber {
+    font-size: 0.875rem;
+  }
   .modalTwoColumns {
     grid-template-columns: 1fr;
     gap: 1rem;
   }
-
   .modalFooter {
     grid-column: span 1;
   }
-
-  .sequenceCardNumber {
-    width: 38px;
-    height: 38px;
-    font-size: 0.85rem;
+  .groupCardBody {
+    flex-direction: column;
   }
-
-  .sequenceCardMember {
-    font-size: 0.7rem;
+  .groupCardDivider {
+    transform: rotate(90deg);
   }
-
-  .groupCardMember {
-    padding: 0.4rem;
+  .actionsSection {
+    flex-direction: column;
   }
-
-  .memberIcon {
-    font-size: 1.2rem;
-  }
-
-  .memberName {
-    font-size: 0.8rem;
-  }
-
-  .groupsSummary h3,
-  .sequenceSummary h3 {
-    font-size: 0.95rem;
+  .regenerateBtn,
+  .detailsBtn,
+  .manualStartBtn {
+    width: 100%;
+    text-align: center;
   }
 }
-
-/* ============================================ */
-/* === FIM - ESTILOS DA MODAL EM CARDS ======== */
-/* ============================================ */

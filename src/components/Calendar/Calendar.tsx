@@ -20,6 +20,7 @@ import {
   getGroupSequence,
 } from "../../utils/scheduleGenerator";
 import Modal from "../Modal/Modal";
+import ManualGroupStartModal from "../ManualGroupStartModal/ManualGroupStartModal";
 import styles from "./Calendar.module.css";
 
 interface CalendarProps {
@@ -30,6 +31,7 @@ interface CalendarProps {
 const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isManualStartModalOpen, setIsManualStartModalOpen] = useState(false);
   const {
     getSchedulesByDate,
     generateMonthlySchedule,
@@ -38,20 +40,14 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
   } = useSchedule();
   const { isAdmin } = useAuth();
 
-  // Obtém o primeiro dia do mês
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
-
-  // Obtém o início da semana (domingo) e fim da semana (sábado) do mês
   const calendarStart = startOfWeek(monthStart, { weekStartsOn: 0 });
   const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
-
-  // Gera todos os dias do calendário
   const calendarDays = eachDayOfInterval({
     start: calendarStart,
     end: calendarEnd,
   });
-
   const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
   const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
@@ -76,25 +72,26 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
     setIsModalOpen(true);
   };
 
+  const handleOpenManualStart = () => {
+    setIsManualStartModalOpen(true);
+  };
+
   const getDaySchedule = (date: Date) => {
     const dateStr = format(date, "yyyy-MM-dd");
     return getSchedulesByDate(dateStr);
   };
 
-  // Verifica se é dia de trabalho (sexta ou sábado)
   const isWorkDay = (date: Date) => {
     const dayOfWeek = getDay(date);
     return dayOfWeek === 5 || dayOfWeek === 6;
   };
 
-  // Conta quantos dias de trabalho no mês
   const getWorkDaysCount = () => {
     return calendarDays.filter(
       (day) => isWorkDay(day) && isSameMonth(day, currentMonth)
     ).length;
   };
 
-  // Renderiza o conteúdo da modal em CARDS
   const renderModalContent = () => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
@@ -114,7 +111,6 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
 
     return (
       <div className={styles.modalTwoColumns}>
-        {/* Coluna 1: Grupos Formados - CARDS */}
         <div className={styles.modalColumn}>
           <div className={styles.groupsSummary}>
             <h3>📋 Grupos Formados</h3>
@@ -157,7 +153,6 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
           </div>
         </div>
 
-        {/* Coluna 2: Sequência do Ciclo - CARDS */}
         <div className={styles.modalColumn}>
           <div className={styles.sequenceSummary}>
             <h3>🔄 Sequência do Ciclo</h3>
@@ -218,7 +213,6 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
         </button>
       </div>
 
-      {/* Info sobre dias de trabalho */}
       <div className={styles.workDaysInfo}>
         <span className={styles.workDaysBadge}>
           📅 Dias de trabalho neste mês: {getWorkDaysCount()} dias (apenas
@@ -236,6 +230,12 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
           </button>
           <button onClick={handleShowDetails} className={styles.detailsBtn}>
             📋 Detalhes dos Grupos
+          </button>
+          <button
+            onClick={handleOpenManualStart}
+            className={styles.manualStartBtn}
+          >
+            🎯 Definir Início da Dupla
           </button>
         </div>
       )}
@@ -259,7 +259,6 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
           const isSelected = selectedDate && isSameDay(day, selectedDate);
           const isCurrentMonth = isSameMonth(day, currentMonth);
           const workDay = isWorkDay(day);
-
           const showScheduleCount =
             workDay && isCurrentMonth && schedules.length > 0;
           const showNoSchedule =
@@ -269,34 +268,28 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
           return (
             <div
               key={index}
-              className={`
-                ${styles.day} 
-                ${!isCurrentMonth ? styles.otherMonth : ""} 
-                ${isSelected ? styles.selected : ""} 
-                ${workDay && isCurrentMonth ? styles.workDay : ""}
-                ${!workDay && isCurrentMonth ? styles.nonWorkDay : ""}
-              `}
+              className={`${styles.day} ${
+                !isCurrentMonth ? styles.otherMonth : ""
+              } ${isSelected ? styles.selected : ""} ${
+                workDay && isCurrentMonth ? styles.workDay : ""
+              } ${!workDay && isCurrentMonth ? styles.nonWorkDay : ""}`}
               onClick={() => onDateSelect?.(day)}
             >
               <div className={styles.dayNumber}>{format(day, "d")}</div>
-
               {showScheduleCount && (
                 <div className={styles.scheduleCount}>
                   {schedules.length} turno(s)
                 </div>
               )}
-
               {showNoSchedule && (
                 <div className={styles.noSchedule}>Sem escala</div>
               )}
-
               {showNonWorkDay && <div className={styles.noWorkDay}>—</div>}
             </div>
           );
         })}
       </div>
 
-      {/* Legenda */}
       <div className={styles.legend}>
         <div className={styles.legendItem}>
           <div
@@ -312,7 +305,6 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
         </div>
       </div>
 
-      {/* Modal de Detalhes */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -322,6 +314,12 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
       >
         {renderModalContent()}
       </Modal>
+
+      <ManualGroupStartModal
+        isOpen={isManualStartModalOpen}
+        onClose={() => setIsManualStartModalOpen(false)}
+        initialDate={selectedDate}
+      />
     </div>
   );
 };
