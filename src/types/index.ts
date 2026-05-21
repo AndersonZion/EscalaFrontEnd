@@ -1,0 +1,54 @@
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: "admin" | "user";
+  avatar?: string;
+  phone?: string;
+  department?: string;
+  hireDate?: string;
+  birthDate?: string;
+  address?: string;
+  emergencyContact?: string;
+  emergencyPhone?: string;
+}
+
+export interface Employee {
+  id: string;
+  name: string;
+  position: string;
+  avatar?: string;
+  email?: string;
+  phone?: string;
+  department?: string;
+  hireDate?: string;
+  shift?: "day" | "night" | "rotating";
+  status?: "active" | "inactive" | "vacation";
+  incompatibleWith?: string[]; // IDs dos funcionários incompatíveis
+  preference?: "friday" | "saturday" | "both"; // NOVO
+}
+
+export interface Schedule {
+  id: string;
+  date: string;
+  employeeId: string;
+  shift: "day" | "night";
+  notes?: string;
+}
+
+export interface AuthState {
+  user: User | null;
+  isAuthenticated: boolean;
+}
+
+export interface ScheduleState {
+  schedules: Schedule[];
+  employees: Employee[];
+  loading: boolean;
+  error: string | null;
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}

@@ -1,0 +1,218 @@
+.scheduleGrid {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.title {
+  font-size: 1.2rem;
+  color: #333;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #667eea;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  background: #f7fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+  transition: all 0.3s ease;
+  cursor: grab;
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: #667eea;
+}
+
+.dragging {
+  opacity: 0.5;
+}
+
+.shiftBadge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  margin-bottom: 0.75rem;
+}
+
+.employeeInfo {
+  margin-bottom: 0.75rem;
+}
+
+.employeeName {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.employeePosition {
+  font-size: 0.875rem;
+  color: #718096;
+}
+
+.actions {
+  margin: 0.75rem 0;
+}
+
+.changeEmployeeBtn {
+  width: 100%;
+  padding: 0.5rem;
+  background: #edf2f7;
+  border: 1px solid #cbd5e0;
+  border-radius: 6px;
+  color: #4a5568;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.3s ease;
+}
+
+.changeEmployeeBtn:hover {
+  background: #e2e8f0;
+  transform: translateY(-1px);
+}
+
+.employeeSelect {
+  margin-top: 0.5rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-direction: column;
+}
+
+.select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 2px solid #cbd5e0;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  background: white;
+  cursor: pointer;
+}
+
+.select:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+.cancelSelectBtn {
+  padding: 0.5rem;
+  background: #f56565;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.3s ease;
+}
+
+.cancelSelectBtn:hover {
+  background: #e53e3e;
+}
+
+.notes {
+  margin: 0.75rem 0;
+  padding: 0.5rem;
+  background: #edf2f7;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.noteText {
+  cursor: pointer;
+  color: #4a5568;
+}
+
+.noteText:hover {
+  color: #667eea;
+}
+
+.noteInput {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #cbd5e0;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
+.noteInput:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+.dragHint {
+  font-size: 0.75rem;
+  color: #a0aec0;
+  text-align: center;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.emptyState {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+  color: #718096;
+}
+
+.emptyState p:first-child {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+.note {
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+  color: #a0aec0;
+}
+
+@media (max-width: 768px) {
+  .scheduleGrid {
+    padding: 1rem;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .title {
+    font-size: 1rem;
+  }
+
+  .card {
+    padding: 0.75rem;
+  }
+
+  .employeeName {
+    font-size: 1rem;
+  }
+
+  .emptyState {
+    padding: 1rem;
+  }
+
+  .emptyState p:first-child {
+    font-size: 1rem;
+  }
+
+  .note {
+    font-size: 0.75rem;
+  }
+}
