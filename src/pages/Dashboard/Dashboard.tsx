@@ -2,7 +2,6 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./Dashboard.module.css";
 import Header from "../../components/Header/Header";
-import EmployeeList from "../../components/EmployeeList/EmployeeList";
 import { useAuth } from "../../contexts/AuthContext";
 
 const Dashboard: React.FC = () => {

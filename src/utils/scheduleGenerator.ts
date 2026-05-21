@@ -5,6 +5,8 @@ import {
   startOfMonth,
   endOfMonth,
   getDay,
+  isAfter,
+  isBefore,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -105,9 +107,10 @@ const saveGroupsForMonth = (
   month: number,
   groups: Employee[][]
 ): void => {
-  const key = `groups_${year}_${month}`;
-  const groupsData = groups.map((group) => group.map((emp) => emp?.id));
-  localStorage.setItem(key, JSON.stringify(groupsData));
+  localStorage.setItem(
+    `groups_${year}_${month}`,
+    JSON.stringify(groups.map((g) => g.map((e) => e?.id)))
+  );
 };
 
 const loadPreviousMonthGroups = (
@@ -121,8 +124,7 @@ const loadPreviousMonthGroups = (
     prevMonth = 11;
     prevYear = year - 1;
   }
-  const key = `groups_${prevYear}_${prevMonth}`;
-  const stored = localStorage.getItem(key);
+  const stored = localStorage.getItem(`groups_${prevYear}_${prevMonth}`);
   if (stored) {
     const groupsIds = JSON.parse(stored);
     const employeesMap = new Map(employees.map((emp) => [emp.id, emp]));
@@ -149,6 +151,9 @@ export const loadScheduleForMonth = (
   return stored ? JSON.parse(stored) : null;
 };
 
+// ============================================
+// FUNÇÃO PRINCIPAL CORRIGIDA
+// ============================================
 export const generateInitialSchedule = (
   employees: Employee[],
   currentDate: Date = new Date(),
@@ -164,62 +169,143 @@ export const generateInitialSchedule = (
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
 
-  const manualStartMap = new Map<string, ManualGroupStart>();
-  manualGroupStarts.forEach((start) =>
-    manualStartMap.set(start.startDate, start)
-  );
-
-  let groups = loadPreviousMonthGroups(employees, year, month);
-  if (groups && groups.length > 0) {
-    groups = rotateGroups(groups);
-    console.log("🔄 Usando grupos do mês anterior com rotação");
-  } else {
-    groups = createRandomGroups(employees);
-    console.log("✨ Criando novos grupos");
-  }
-
-  saveGroupsForMonth(year, month, groups);
+  console.log(`🔍 Gerando escala para ${month + 1}/${year}`);
   console.log(
-    "📋 Grupos do mês:",
-    groups.map((g, i) => `Grupo ${i + 1}: ${g[0]?.name} / ${g[1]?.name}`)
+    `📋 Configurações manuais encontradas: ${manualGroupStarts.length}`
   );
 
-  let startGroupIndex = 0;
-  for (let i = 0; i < workDays.length; i++) {
-    const dateStr = format(workDays[i], "yyyy-MM-dd");
-    const manualStart = manualStartMap.get(dateStr);
-    if (manualStart) {
-      const foundGroupIndex = groups.findIndex(
-        (g) =>
-          g[0]?.id === manualStart.employee1Id &&
-          g[1]?.id === manualStart.employee2Id
-      );
-      if (foundGroupIndex !== -1) {
-        startGroupIndex = foundGroupIndex;
-        break;
-      }
+  // ============================================
+  // IDENTIFICAR CONFIGURAÇÃO MANUAL
+  // ============================================
+  let manualConfig: ManualGroupStart | null = null;
+  let manualStartDate: Date | null = null;
+  let manualGroup: Employee[] | null = null;
+  let manualStartIndex = -1;
+
+  // Encontrar a configuração manual (deve ser a mais antiga)
+  for (const config of manualGroupStarts) {
+    const configDate = new Date(config.startDate);
+    if (configDate >= start && configDate <= end) {
+      manualConfig = config;
+      manualStartDate = configDate;
+      break;
     }
   }
 
-  let groupIndex = startGroupIndex;
+  if (manualConfig && manualStartDate) {
+    const emp1 = employees.find((e) => e.id === manualConfig.employee1Id);
+    const emp2 = employees.find((e) => e.id === manualConfig.employee2Id);
+    if (emp1 && emp2) {
+      manualGroup = [emp1, emp2];
+      console.log(
+        `🎯 Configuração manual: data ${format(
+          manualStartDate,
+          "dd/MM/yyyy"
+        )} - ${emp1.name} / ${emp2.name}`
+      );
+    }
+  }
+
+  // ============================================
+  // CARREGAR OU CRIAR GRUPOS BASE
+  // ============================================
+  let baseGroups = loadPreviousMonthGroups(employees, year, month);
+  if (baseGroups && baseGroups.length > 0) {
+    baseGroups = rotateGroups(baseGroups);
+    console.log("🔄 Grupos base carregados do mês anterior e rotacionados");
+  } else {
+    baseGroups = createRandomGroups(employees);
+    console.log("✨ Novos grupos base criados");
+  }
+
+  console.log(
+    "📋 Grupos base:",
+    baseGroups.map((g, i) => `Grupo ${i + 1}: ${g[0]?.name} / ${g[1]?.name}`)
+  );
+
+  // ============================================
+  // REORGANIZAR SEQUÊNCIA PARA COMEÇAR NA DATA MANUAL
+  // ============================================
+  let finalSequence: Employee[][] = [...baseGroups];
+  let startGroupIndex = 0;
+
+  if (manualGroup && manualStartDate) {
+    // Encontrar em qual dia da sequência está a data manual
+    for (let i = 0; i < workDays.length; i++) {
+      const workDay = workDays[i];
+      if (
+        format(workDay, "yyyy-MM-dd") === format(manualStartDate, "yyyy-MM-dd")
+      ) {
+        manualStartIndex = i;
+        break;
+      }
+    }
+
+    // Encontrar o grupo manual nos grupos base
+    const manualGroupIndex = baseGroups.findIndex(
+      (g) => g[0]?.id === manualGroup[0]?.id && g[1]?.id === manualGroup[1]?.id
+    );
+
+    if (manualGroupIndex !== -1) {
+      // Reorganizar para que o grupo manual seja o que vai aparecer na data manual
+      const shift =
+        (manualStartIndex - manualGroupIndex + baseGroups.length) %
+        baseGroups.length;
+      finalSequence = [
+        ...baseGroups.slice(shift),
+        ...baseGroups.slice(0, shift),
+      ];
+      startGroupIndex = 0;
+      console.log(
+        `🔄 Sequência reorganizada: Grupo manual na posição ${
+          manualGroupIndex + 1
+        } alinhado para a data ${format(manualStartDate, "dd/MM/yyyy")}`
+      );
+    } else {
+      // Se o grupo manual não está nos grupos base, adicionar e ajustar
+      finalSequence = [manualGroup, ...baseGroups.slice(0, -1)];
+      console.log(`📌 Grupo manual adicionado à sequência`);
+    }
+  }
+
+  console.log(
+    "📋 Sequência final:",
+    finalSequence.map((g, i) => `Pos ${i + 1}: ${g[0]?.name} / ${g[1]?.name}`)
+  );
+
+  // Salvar grupos
+  saveGroupsForMonth(year, month, finalSequence);
+
+  // ============================================
+  // GERAR ESCALA - DIAS ANTERIORES FICAM VAZIOS
+  // ============================================
   let assignedDays = 0;
 
   for (let i = 0; i < workDays.length; i++) {
     const day = workDays[i];
     const dateStr = format(day, "yyyy-MM-dd");
     const dayOfWeek = format(day, "EEEE", { locale: ptBR });
-    const manualStart = manualStartMap.get(dateStr);
+
+    // Verificar se é dia anterior à data manual configurada
+    const isBeforeManualStart =
+      manualStartDate && isBefore(day, manualStartDate);
+
     let currentGroup: Employee[] | undefined;
 
-    if (manualStart) {
-      currentGroup = groups.find(
-        (g) =>
-          g[0]?.id === manualStart.employee1Id &&
-          g[1]?.id === manualStart.employee2Id
+    if (isBeforeManualStart) {
+      // Dias antes da data manual: NÃO gerar escala
+      currentGroup = undefined;
+      console.log(
+        `⏸️ Dia ${format(day, "dd/MM")} - anterior à data manual, sem escala`
       );
-      if (!currentGroup) currentGroup = groups[groupIndex % groups.length];
     } else {
-      currentGroup = groups[groupIndex % groups.length];
+      // A partir da data manual: gerar escala normalmente
+      const sequenceIndex =
+        (i -
+          (manualStartIndex !== -1 ? manualStartIndex : 0) +
+          finalSequence.length) %
+        finalSequence.length;
+      currentGroup = finalSequence[sequenceIndex % finalSequence.length];
     }
 
     if (currentGroup && currentGroup.length >= 2) {
@@ -229,7 +315,9 @@ export const generateInitialSchedule = (
         employeeId: currentGroup[0].id,
         shift: "day",
         notes: `Turno Diurno - ${dayOfWeek} (Grupo ${
-          (groupIndex % groups.length) + 1
+          ((i - (manualStartIndex !== -1 ? manualStartIndex : 0)) %
+            finalSequence.length) +
+          1
         })`,
       });
       schedules.push({
@@ -238,16 +326,25 @@ export const generateInitialSchedule = (
         employeeId: currentGroup[1].id,
         shift: "night",
         notes: `Turno Noturno - ${dayOfWeek} (Grupo ${
-          (groupIndex % groups.length) + 1
+          ((i - (manualStartIndex !== -1 ? manualStartIndex : 0)) %
+            finalSequence.length) +
+          1
         })`,
       });
       assignedDays++;
     }
-    groupIndex++;
   }
 
+  // Salvar escala
   saveScheduleForMonth(year, month, schedules);
-  console.log(`✅ Escala de ${format(currentDate, "MMMM/yyyy")} salva!`);
+  console.log(`✅ Escala de ${format(currentDate, "MMMM/yyyy")} gerada!`);
+  console.log(`📅 Dias com escala: ${assignedDays}`);
+  if (manualStartDate) {
+    console.log(
+      `🎯 Primeiro dia com escala: ${format(manualStartDate, "dd/MM/yyyy")}`
+    );
+  }
+
   return schedules;
 };
 

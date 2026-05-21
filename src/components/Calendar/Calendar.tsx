@@ -32,12 +32,14 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isManualStartModalOpen, setIsManualStartModalOpen] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const {
     getSchedulesByDate,
-    generateMonthlySchedule,
+    generateAndSaveSchedule,
     employees,
     getWorkDaysOfMonth,
     loadScheduleForYearMonth,
+    hasSavedSchedule,
     schedules,
   } = useSchedule();
   const { isAdmin } = useAuth();
@@ -52,15 +54,21 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
   });
   const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
+  const year = currentMonth.getFullYear();
+  const month = currentMonth.getMonth();
+  const hasSchedule = hasSavedSchedule(year, month);
+
+  // Verificar se o mês atual tem escala carregada
   const hasValidSchedule = useMemo(() => {
-    const year = currentMonth.getFullYear();
-    const month = currentMonth.getMonth();
     const monthSchedules = schedules.filter((s) => {
+      if (!s.date) return false;
       const date = new Date(s.date);
-      return date.getFullYear() === year && date.getMonth() === month;
+      return (
+        date.getFullYear() === year && date.getMonth() === month && s.employeeId
+      );
     });
     return monthSchedules.length > 0;
-  }, [schedules, currentMonth]);
+  }, [schedules, year, month]);
 
   const nextMonth = () => {
     const newDate = addMonths(currentMonth, 1);
@@ -74,17 +82,20 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
     loadScheduleForYearMonth(newDate.getFullYear(), newDate.getMonth());
   };
 
-  const handleRegenerateSchedule = () => {
-    if (
-      window.confirm(
-        "Isso irá regenerar toda a escala do mês. Deseja continuar?"
-      )
-    ) {
-      generateMonthlySchedule(
-        currentMonth.getFullYear(),
-        currentMonth.getMonth()
+  const handleGenerateSchedule = async () => {
+    if (!isAdmin) return;
+    setIsGenerating(true);
+    try {
+      await generateAndSaveSchedule(year, month);
+      alert(
+        `✅ Escala de ${format(currentMonth, "MMMM/yyyy")} gerada com sucesso!`
       );
-      alert(`Escala do mês ${format(currentMonth, "MMMM/yyyy")} regenerada!`);
+      // Recarregar a escala gerada
+      loadScheduleForYearMonth(year, month);
+    } catch (error) {
+      alert("❌ Erro ao gerar escala. Tente novamente.");
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -108,21 +119,14 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
   };
 
   const renderModalContent = () => {
-    const groups = getGroupsForMonth(
-      currentMonth.getFullYear(),
-      currentMonth.getMonth(),
-      employees
-    );
-    const workDays = getWorkDaysOfMonth(
-      currentMonth.getFullYear(),
-      currentMonth.getMonth()
-    );
+    const groups = getGroupsForMonth(year, month, employees);
+    const workDays = getWorkDaysOfMonth(year, month);
 
     if (!groups || groups.length === 0) {
       return (
         <div className={styles.modalEmpty}>
           <p>Nenhum grupo gerado para este mês ainda.</p>
-          <p>Clique em "Regenerar Escala do Mês" para gerar os grupos.</p>
+          <p>Clique em "Gerar Escala do Mês" para criar os grupos.</p>
         </div>
       );
     }
@@ -209,7 +213,8 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
         </div>
         <div className={styles.modalFooter}>
           <p className={styles.modalNote}>
-            💡 Os grupos rotacionam a cada mês para evitar repetição.
+            💡 Os grupos rotacionam a cada mês para evitar repetição das mesmas
+            duplas.
           </p>
         </div>
       </div>
@@ -242,21 +247,47 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
 
       {isAdmin && (
         <div className={styles.actionsSection}>
-          <button
-            onClick={handleRegenerateSchedule}
-            className={styles.regenerateBtn}
-          >
-            🔄 Regenerar Escala
-          </button>
-          <button onClick={handleShowDetails} className={styles.detailsBtn}>
-            📋 Detalhes dos Grupos
-          </button>
+          {!hasValidSchedule ? (
+            <button
+              onClick={handleGenerateSchedule}
+              disabled={isGenerating}
+              className={styles.generateBtn}
+            >
+              {isGenerating ? "⏳ Gerando..." : "🎲 Gerar Escala do Mês"}
+            </button>
+          ) : (
+            <button
+              onClick={handleGenerateSchedule}
+              disabled={isGenerating}
+              className={styles.regenerateBtn}
+            >
+              {isGenerating ? "⏳ Regenerando..." : "🔄 Regenerar Escala"}
+            </button>
+          )}
+          {hasValidSchedule && (
+            <button onClick={handleShowDetails} className={styles.detailsBtn}>
+              📋 Detalhes dos Grupos
+            </button>
+          )}
           <button
             onClick={handleOpenManualStart}
             className={styles.manualStartBtn}
           >
             🎯 Definir Início da Dupla
           </button>
+        </div>
+      )}
+
+      {!hasValidSchedule && isAdmin && (
+        <div className={styles.emptyScheduleMessage}>
+          ⚡ Nenhuma escala gerada para este mês. Clique em "Gerar Escala do
+          Mês" para criar.
+        </div>
+      )}
+
+      {!hasValidSchedule && !isAdmin && (
+        <div className={styles.emptyScheduleMessage}>
+          📅 Nenhuma escala disponível para este mês.
         </div>
       )}
 
@@ -282,7 +313,10 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
           const showScheduleCount =
             workDay && isCurrentMonth && schedulesForDay.length > 0;
           const showNoSchedule =
-            workDay && isCurrentMonth && schedulesForDay.length === 0;
+            workDay &&
+            isCurrentMonth &&
+            schedulesForDay.length === 0 &&
+            hasValidSchedule;
           const showNonWorkDay = !workDay && isCurrentMonth;
 
           return (
@@ -305,6 +339,9 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
                 <div className={styles.noSchedule}>Sem escala</div>
               )}
               {showNonWorkDay && <div className={styles.noWorkDay}>—</div>}
+              {!hasValidSchedule && workDay && isCurrentMonth && (
+                <div className={styles.noSchedule}>Gerar escala</div>
+              )}
             </div>
           );
         })}

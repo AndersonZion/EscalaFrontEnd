@@ -1,10 +1,9 @@
 import React, { createContext, useState, useEffect, ReactNode } from "react";
 import { Schedule, Employee, ScheduleState, ManualGroupStart } from "../types";
 import {
-  generateInitialSchedule,
+  generateScheduleForMonth,
   saveScheduleForMonth,
   loadScheduleForMonth,
-  generateScheduleForMonth,
   getWorkDaysOfMonth,
   clearGroupsForMonth,
   saveManualGroupStarts,
@@ -16,7 +15,7 @@ interface ScheduleContextType extends ScheduleState {
   updateSchedule: (id: string, schedule: Partial<Schedule>) => void;
   deleteSchedule: (id: string) => void;
   swapEmployees: (scheduleId1: string, scheduleId2: string) => boolean;
-  generateMonthlySchedule: (year: number, month: number) => void;
+  generateAndSaveSchedule: (year: number, month: number) => Promise<Schedule[]>;
   getSchedulesByDate: (date: string) => Schedule[];
   getEmployeeById: (id: string) => Employee | undefined;
   updateEmployee: (id: string, employee: Partial<Employee>) => void;
@@ -34,9 +33,12 @@ interface ScheduleContextType extends ScheduleState {
   deleteManualGroupStart: (id: string) => void;
   getManualGroupStarts: () => ManualGroupStart[];
   getManualGroupStartByDate: (date: string) => ManualGroupStart | undefined;
-  loadScheduleForYearMonth: (year: number, month: number) => void;
+  loadScheduleForYearMonth: (year: number, month: number) => Schedule[];
+  hasSavedSchedule: (year: number, month: number) => boolean;
   currentYear: number;
   currentMonth: number;
+  setCurrentYearMonth: (year: number, month: number) => void;
+  saveCurrentSchedule: () => void;
 }
 
 const ScheduleContext = createContext<ScheduleContextType | undefined>(
@@ -67,7 +69,7 @@ const defaultEmployees: Employee[] = [
     hireDate: "2023-03-20",
     shift: "day",
     status: "active",
-    incompatibleWith: ["5"],
+    incompatibleWith: [],
     preference: "saturday",
   },
   {
@@ -85,7 +87,7 @@ const defaultEmployees: Employee[] = [
   },
   {
     id: "4",
-    name: "Ana Costa",
+    name: "Anderson Rocha",
     position: "Auxiliar",
     email: "ana@exemplo.com",
     phone: "(11) 97654-3210",
@@ -106,12 +108,12 @@ const defaultEmployees: Employee[] = [
     hireDate: "2022-01-10",
     shift: "day",
     status: "active",
-    incompatibleWith: ["2"],
+    incompatibleWith: [],
     preference: "friday",
   },
   {
     id: "6",
-    name: "Fernanda Rocha",
+    name: "Laise Costa",
     position: "Garçonete",
     email: "fernanda@exemplo.com",
     phone: "(11) 95432-1098",
@@ -142,52 +144,100 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     if (loadedManualStarts) {
       setState((prev) => ({ ...prev, manualGroupStarts: loadedManualStarts }));
     }
-
-    const currentDate = new Date();
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const loadedSchedules = loadScheduleForMonth(year, month);
-
-    if (loadedSchedules && loadedSchedules.length > 0) {
-      setState((prev) => ({ ...prev, schedules: loadedSchedules }));
-    }
+    // NÃO CARREGA NENHUMA ESCALA AUTOMATICAMENTE
+    setState((prev) => ({ ...prev, schedules: [] }));
   }, []);
 
-  const saveState = (newSchedules: Schedule[], year: number, month: number) => {
-    setState((prev) => ({ ...prev, schedules: newSchedules }));
-    saveScheduleForMonth(year, month, newSchedules);
+  const saveCurrentSchedule = () => {
+    if (state.schedules.length > 0) {
+      saveScheduleForMonth(currentYear, currentMonth, state.schedules);
+      console.log(`✅ Escala de ${currentMonth + 1}/${currentYear} salva!`);
+    }
   };
 
-  const loadScheduleForYearMonth = (year: number, month: number) => {
+  // Na função generateAndSaveSchedule, garantir que manualGroupStarts seja passado
+  const generateAndSaveSchedule = async (
+    year: number,
+    month: number
+  ): Promise<Schedule[]> => {
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+
+    try {
+      clearGroupsForMonth(year, month);
+
+      // IMPORTANTE: Passar as configurações manuais
+      const newSchedules = generateScheduleForMonth(
+        state.employees,
+        year,
+        month,
+        state.manualGroupStarts
+      );
+
+      saveScheduleForMonth(year, month, newSchedules);
+
+      if (year === currentYear && month === currentMonth) {
+        setState((prev) => ({ ...prev, schedules: newSchedules }));
+      }
+
+      console.log(
+        `✅ Escala de ${month + 1}/${year} gerada com configurações manuais!`
+      );
+      return newSchedules;
+    } catch (error) {
+      console.error("Erro ao gerar escala:", error);
+      setState((prev) => ({ ...prev, error: "Erro ao gerar escala" }));
+      return [];
+    } finally {
+      setState((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
+  const loadScheduleForYearMonth = (
+    year: number,
+    month: number
+  ): Schedule[] => {
     const loadedSchedules = loadScheduleForMonth(year, month);
     if (loadedSchedules && loadedSchedules.length > 0) {
       setState((prev) => ({ ...prev, schedules: loadedSchedules }));
       setCurrentYear(year);
       setCurrentMonth(month);
+      return loadedSchedules;
     } else {
+      // Mês sem escala - estado vazio
       setState((prev) => ({ ...prev, schedules: [] }));
       setCurrentYear(year);
       setCurrentMonth(month);
+      return [];
     }
+  };
+
+  const hasSavedSchedule = (year: number, month: number): boolean => {
+    const schedules = loadScheduleForMonth(year, month);
+    return schedules !== null && schedules.length > 0;
+  };
+
+  const setCurrentYearMonth = (year: number, month: number) => {
+    setCurrentYear(year);
+    setCurrentMonth(month);
   };
 
   const addSchedule = (schedule: Schedule) => {
     const newSchedules = [...state.schedules, schedule];
-    saveState(newSchedules, currentYear, currentMonth);
+    setState((prev) => ({ ...prev, schedules: newSchedules }));
   };
 
   const updateSchedule = (id: string, updatedFields: Partial<Schedule>) => {
     const newSchedules = state.schedules.map((schedule) =>
       schedule.id === id ? { ...schedule, ...updatedFields } : schedule
     );
-    saveState(newSchedules, currentYear, currentMonth);
+    setState((prev) => ({ ...prev, schedules: newSchedules }));
   };
 
   const deleteSchedule = (id: string) => {
     const newSchedules = state.schedules.filter(
       (schedule) => schedule.id !== id
     );
-    saveState(newSchedules, currentYear, currentMonth);
+    setState((prev) => ({ ...prev, schedules: newSchedules }));
   };
 
   const swapEmployees = (scheduleId1: string, scheduleId2: string): boolean => {
@@ -201,22 +251,8 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         return { ...schedule, employeeId: schedule1.employeeId };
       return schedule;
     });
-    saveState(newSchedules, currentYear, currentMonth);
+    setState((prev) => ({ ...prev, schedules: newSchedules }));
     return true;
-  };
-
-  const generateMonthlySchedule = (year: number, month: number) => {
-    clearGroupsForMonth(year, month);
-    const newSchedules = generateScheduleForMonth(
-      state.employees,
-      year,
-      month,
-      state.manualGroupStarts
-    );
-    saveState(newSchedules, year, month);
-    setCurrentYear(year);
-    setCurrentMonth(month);
-    console.log(`✅ Escala do mês ${month + 1}/${year} regenerada!`);
   };
 
   const getSchedulesByDate = (date: string): Schedule[] => {
@@ -251,7 +287,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     const newSchedules = state.schedules.map((schedule) =>
       schedule.id === scheduleId ? { ...schedule, employeeId } : schedule
     );
-    saveState(newSchedules, currentYear, currentMonth);
+    setState((prev) => ({ ...prev, schedules: newSchedules }));
   };
 
   const getWorkDaysOfMonthFunction = (year: number, month: number): Date[] => {
@@ -305,7 +341,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         updateSchedule,
         deleteSchedule,
         swapEmployees,
-        generateMonthlySchedule,
+        generateAndSaveSchedule,
         getSchedulesByDate,
         getEmployeeById,
         updateEmployee,
@@ -319,8 +355,11 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         getManualGroupStarts,
         getManualGroupStartByDate,
         loadScheduleForYearMonth,
+        hasSavedSchedule,
         currentYear,
         currentMonth,
+        setCurrentYearMonth,
+        saveCurrentSchedule,
       }}
     >
       {children}
