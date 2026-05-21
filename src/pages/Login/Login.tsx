@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import styles from "./Login.module.css";
 import { useAuth } from "../../contexts/AuthContext";
 import LoginForm from "../../components/LoginForm/LoginForm";
+import styles from "./Login.module.css";
 
 const Login: React.FC = () => {
   const { login } = useAuth();

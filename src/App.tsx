@@ -9,12 +9,12 @@ import { ScheduleProvider } from "./contexts/ScheduleContext";
 import Login from "./pages/Login/Login";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import Schedule from "./pages/Schedule/Schedule";
-import PrivateRoute from "./components/PrivateRoute/PrivateRoute";
-import styles from "./App.module.css";
-import EmployeeList from "./pages/EmployeeList/EmployeeList";
 import EmployeeDetails from "./pages/EmployeeDetails/EmployeeDetails";
 import Incompatibilities from "./pages/Incompatibilities/Incompatibilities";
 import Preferences from "./pages/Preferences/Preferences";
+import PrivateRoute from "./components/PrivateRoute/PrivateRoute";
+import styles from "./App.module.css";
+import EmployeeList from "./pages/EmployeeList/EmployeeList";
 
 function App() {
   return (
@@ -41,9 +41,8 @@ function App() {
                 }
               />
               <Route
-                path="/EmployeeList"
+                path="/employees"
                 element={
-                  // ← Rota conforme seu padrão
                   <PrivateRoute>
                     <EmployeeList />
                   </PrivateRoute>
@@ -65,7 +64,6 @@ function App() {
                   </PrivateRoute>
                 }
               />
-
               <Route
                 path="/preferences"
                 element={
@@ -74,7 +72,6 @@ function App() {
                   </PrivateRoute>
                 }
               />
-
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>

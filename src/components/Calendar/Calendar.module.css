@@ -33,6 +33,18 @@
   font-size: 1.2rem;
   color: #333;
   text-transform: capitalize;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.savedBadge {
+  background: #48bb78;
+  color: white;
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 20px;
+  font-weight: normal;
 }
 
 .workDaysInfo {

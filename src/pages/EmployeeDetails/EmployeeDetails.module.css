@@ -40,7 +40,6 @@
   align-items: center;
   gap: 2rem;
   flex-wrap: wrap;
-  position: relative;
 }
 
 .avatarLarge {
@@ -90,18 +89,16 @@
   background: #48bb78;
   color: white;
 }
-
 .inactive {
   background: #f56565;
   color: white;
 }
-
 .vacation {
   background: #ed8936;
   color: white;
 }
-
-.shiftBadge {
+.shiftBadge,
+.preferenceBadge {
   padding: 0.25rem 0.75rem;
   background: rgba(255, 255, 255, 0.2);
   border-radius: 20px;
@@ -119,11 +116,6 @@
   font-size: 0.875rem;
   font-weight: 600;
   transition: all 0.3s ease;
-}
-
-.editBtn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 .profileContent {
@@ -159,11 +151,9 @@
 .infoItem:last-child {
   border-bottom: none;
 }
-
 .infoItem strong {
   color: #4a5568;
 }
-
 .infoItem span {
   color: #718096;
 }
@@ -178,18 +168,15 @@
   color: #333;
   margin-bottom: 1.5rem;
 }
-
 .formGroup {
   margin-bottom: 1.5rem;
 }
-
 .formGroup label {
   display: block;
   margin-bottom: 0.5rem;
   color: #4a5568;
   font-weight: 500;
 }
-
 .input,
 .select {
   width: 100%;
@@ -199,12 +186,10 @@
   font-size: 0.9rem;
   transition: all 0.3s ease;
 }
-
 .input:focus,
 .select:focus {
   outline: none;
   border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
 .formActions {
@@ -212,7 +197,6 @@
   gap: 1rem;
   margin-top: 2rem;
 }
-
 .saveBtn,
 .cancelBtn {
   padding: 0.75rem 1.5rem;
@@ -221,40 +205,25 @@
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
-  transition: all 0.3s ease;
 }
-
 .saveBtn {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
 }
-
-.saveBtn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
 .cancelBtn {
   background: #e2e8f0;
   color: #4a5568;
 }
-
-.cancelBtn:hover {
-  background: #cbd5e0;
-}
-
 .errorState {
   text-align: center;
   padding: 3rem;
   background: white;
   border-radius: 12px;
 }
-
 .errorState h2 {
   color: #f56565;
   margin-bottom: 1rem;
 }
-
 .backBtn {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
@@ -269,28 +238,22 @@
     flex-direction: column;
     text-align: center;
   }
-
   .profileTitle {
     text-align: center;
   }
-
   .badges {
     justify-content: center;
   }
-
   .infoGrid {
     grid-template-columns: 1fr;
   }
-
   .infoItem {
     flex-direction: column;
     gap: 0.5rem;
   }
-
   .formActions {
     flex-direction: column;
   }
-
   .editForm {
     padding: 1rem;
   }

@@ -100,60 +100,18 @@
   border-radius: 10px;
 }
 
-.content::-webkit-scrollbar-thumb:hover {
-  background: #a0aec0;
-}
-
-/* Responsividade para telas grandes */
-@media (min-width: 1400px) {
-  .modal {
-    max-width: 1400px;
-    width: 85%;
-  }
-
-  .content {
-    padding: 2rem 2.5rem;
-  }
-}
-
-/* Responsividade para telas médias */
-@media (max-width: 1024px) {
-  .modal {
-    max-width: 95%;
-    width: 95%;
-  }
-
-  .header {
-    padding: 1.2rem 1.5rem;
-  }
-
-  .content {
-    padding: 1.5rem;
-  }
-}
-
-/* Responsividade para mobile */
 @media (max-width: 768px) {
   .modal {
-    width: 98%;
+    width: 95%;
     max-height: 90vh;
   }
-
   .header {
     padding: 1rem;
   }
-
   .header h2 {
     font-size: 1rem;
   }
-
   .content {
     padding: 1rem;
-  }
-
-  .closeBtn {
-    width: 32px;
-    height: 32px;
-    font-size: 1rem;
   }
 }

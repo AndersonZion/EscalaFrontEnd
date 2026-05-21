@@ -30,14 +30,11 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
   const schedules = getSchedulesByDate(dateStr);
   const dayName = format(date, "EEEE", { locale: ptBR });
 
-  // Verifica se é dia de trabalho (sexta ou sábado) usando getDay()
-  // getDay(): 0 = Domingo, 1 = Segunda, 2 = Terça, 3 = Quarta, 4 = Quinta, 5 = Sexta, 6 = Sábado
   const isWorkDay = () => {
     const dayOfWeek = getDay(date);
-    return dayOfWeek === 5 || dayOfWeek === 6; // 5 = Sexta, 6 = Sábado
+    return dayOfWeek === 5 || dayOfWeek === 6;
   };
 
-  // Se não for sexta ou sábado, mostra mensagem apropriada
   if (!isWorkDay()) {
     return (
       <div className={styles.emptyState}>
@@ -97,7 +94,6 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
       <h3 className={styles.title}>
         📅 Escala para {dayName} - {format(date, "dd/MM/yyyy")}
       </h3>
-
       <div className={styles.grid}>
         {schedules.map((schedule) => {
           const employee = getEmployeeById(schedule.employeeId);
@@ -121,7 +117,6 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                   ? "🌞 Turno Diurno"
                   : "🌙 Turno Noturno"}
               </div>
-
               <div className={styles.employeeInfo}>
                 <div className={styles.employeeName}>
                   {employee?.name || "Funcionário não encontrado"}
@@ -129,8 +124,14 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                 <div className={styles.employeePosition}>
                   {employee?.position}
                 </div>
+                {employee?.preference && (
+                  <div className={styles.preferenceBadge}>
+                    {employee.preference === "friday" && "🌙 Prefere Sexta"}
+                    {employee.preference === "saturday" && "⭐ Prefere Sábado"}
+                    {employee.preference === "both" && "📅 Disponível ambos"}
+                  </div>
+                )}
               </div>
-
               {isAdmin && (
                 <>
                   <div className={styles.actions}>
@@ -145,7 +146,6 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                     >
                       🔄 Trocar Funcionário
                     </button>
-
                     {selectedEmployee.show &&
                       selectedEmployee.scheduleId === schedule.id && (
                         <div className={styles.employeeSelect}>
@@ -161,7 +161,8 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                             </option>
                             {otherEmployees.map((emp) => (
                               <option key={emp.id} value={emp.id}>
-                                {emp.name} - {emp.position}
+                                {emp.name} - {emp.position} (
+                                {emp.preference || "both"})
                               </option>
                             ))}
                           </select>
@@ -179,7 +180,6 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                         </div>
                       )}
                   </div>
-
                   <div className={styles.notes}>
                     {editingNote === schedule.id ? (
                       <input
@@ -189,12 +189,11 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                           handleUpdateNote(schedule.id, e.target.value)
                         }
                         onKeyPress={(e) => {
-                          if (e.key === "Enter") {
+                          if (e.key === "Enter")
                             handleUpdateNote(
                               schedule.id,
                               e.currentTarget.value
                             );
-                          }
                         }}
                         autoFocus
                         className={styles.noteInput}
@@ -208,7 +207,6 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                       </div>
                     )}
                   </div>
-
                   <div className={styles.dragHint}>
                     ⋮⋮ Arraste para trocar com outro turno
                   </div>

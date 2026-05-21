@@ -24,12 +24,10 @@ const EmployeeList: React.FC = () => {
         <button onClick={() => navigate("/")} className={styles.backButton}>
           ← Voltar para Dashboard
         </button>
-
         <div className={styles.header}>
           <h1>👥 Lista de Funcionários</h1>
           <p>Visualize todos os colaboradores da sua equipe</p>
         </div>
-
         <div className={styles.searchBar}>
           <input
             type="text"
@@ -42,7 +40,6 @@ const EmployeeList: React.FC = () => {
             Total: {employees.length} funcionários
           </div>
         </div>
-
         <div className={styles.employeesGrid}>
           {filteredEmployees.map((employee) => (
             <div
@@ -54,23 +51,27 @@ const EmployeeList: React.FC = () => {
               <div className={styles.employeeInfo}>
                 <h3 className={styles.employeeName}>{employee.name}</h3>
                 <p className={styles.employeePosition}>{employee.position}</p>
+                {employee.preference && (
+                  <span className={styles.preferenceBadge}>
+                    {employee.preference === "friday" && "🌙 Prefere Sexta"}
+                    {employee.preference === "saturday" && "⭐ Prefere Sábado"}
+                    {employee.preference === "both" && "📅 Disponível ambos"}
+                  </span>
+                )}
                 <div className={styles.employeeId}>ID: {employee.id}</div>
               </div>
             </div>
           ))}
         </div>
-
         {filteredEmployees.length === 0 && (
           <div className={styles.emptyState}>
             <p>😕 Nenhum funcionário encontrado</p>
             <p>Tente buscar por outro nome ou cargo</p>
           </div>
         )}
-
         {!isAdmin && (
           <div className={styles.infoBox}>
-            💡 Apenas administradores podem editar a escala e gerenciar
-            funcionários.
+            💡 Apenas administradores podem editar informações dos funcionários.
           </div>
         )}
       </div>

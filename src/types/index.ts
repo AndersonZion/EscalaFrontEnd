@@ -36,7 +36,6 @@ export interface Schedule {
   notes?: string;
 }
 
-// CORRIGIDO: ManualGroupStart sem employeeName (será buscado do Employee)
 export interface ManualGroupStart {
   id: string;
   employee1Id: string;

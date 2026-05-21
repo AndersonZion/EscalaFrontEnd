@@ -16,9 +16,7 @@ const EmployeeDetails: React.FC = () => {
   const employee = getEmployeeById(id || "");
 
   useEffect(() => {
-    if (employee) {
-      setFormData(employee);
-    }
+    if (employee) setFormData(employee);
   }, [employee]);
 
   if (!employee) {
@@ -43,10 +41,7 @@ const EmployeeDetails: React.FC = () => {
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSave = () => {
@@ -88,6 +83,21 @@ const EmployeeDetails: React.FC = () => {
     }
   };
 
+  const getPreferenceBadge = (preference?: string) => {
+    switch (preference) {
+      case "friday":
+        return <span className={styles.preferenceBadge}>🌙 Prefere Sexta</span>;
+      case "saturday":
+        return (
+          <span className={styles.preferenceBadge}>⭐ Prefere Sábado</span>
+        );
+      default:
+        return (
+          <span className={styles.preferenceBadge}>📅 Disponível ambos</span>
+        );
+    }
+  };
+
   return (
     <div>
       <Header />
@@ -98,7 +108,6 @@ const EmployeeDetails: React.FC = () => {
         >
           ← Voltar para lista
         </button>
-
         <div className={styles.profileCard}>
           <div className={styles.profileHeader}>
             <div className={styles.avatarLarge}>{employee.name.charAt(0)}</div>
@@ -108,6 +117,7 @@ const EmployeeDetails: React.FC = () => {
               <div className={styles.badges}>
                 {getStatusBadge(employee.status)}
                 {getShiftBadge(employee.shift)}
+                {getPreferenceBadge(employee.preference)}
               </div>
             </div>
             {isAdmin && !isEditing && (
@@ -119,13 +129,10 @@ const EmployeeDetails: React.FC = () => {
               </button>
             )}
           </div>
-
           <div className={styles.profileContent}>
             {isEditing ? (
-              // Modo de edição
               <div className={styles.editForm}>
                 <h2>Editar Informações</h2>
-
                 <div className={styles.formGroup}>
                   <label>Nome Completo</label>
                   <input
@@ -136,7 +143,6 @@ const EmployeeDetails: React.FC = () => {
                     className={styles.input}
                   />
                 </div>
-
                 <div className={styles.formGroup}>
                   <label>Cargo</label>
                   <input
@@ -147,7 +153,6 @@ const EmployeeDetails: React.FC = () => {
                     className={styles.input}
                   />
                 </div>
-
                 <div className={styles.formGroup}>
                   <label>Email</label>
                   <input
@@ -158,7 +163,6 @@ const EmployeeDetails: React.FC = () => {
                     className={styles.input}
                   />
                 </div>
-
                 <div className={styles.formGroup}>
                   <label>Telefone</label>
                   <input
@@ -169,7 +173,6 @@ const EmployeeDetails: React.FC = () => {
                     className={styles.input}
                   />
                 </div>
-
                 <div className={styles.formGroup}>
                   <label>Departamento</label>
                   <input
@@ -180,7 +183,6 @@ const EmployeeDetails: React.FC = () => {
                     className={styles.input}
                   />
                 </div>
-
                 <div className={styles.formGroup}>
                   <label>Data de Admissão</label>
                   <input
@@ -191,7 +193,6 @@ const EmployeeDetails: React.FC = () => {
                     className={styles.input}
                   />
                 </div>
-
                 <div className={styles.formGroup}>
                   <label>Turno</label>
                   <select
@@ -205,7 +206,6 @@ const EmployeeDetails: React.FC = () => {
                     <option value="rotating">Rodízio</option>
                   </select>
                 </div>
-
                 <div className={styles.formGroup}>
                   <label>Status</label>
                   <select
@@ -219,7 +219,19 @@ const EmployeeDetails: React.FC = () => {
                     <option value="vacation">Férias</option>
                   </select>
                 </div>
-
+                <div className={styles.formGroup}>
+                  <label>Preferência de Disponibilidade</label>
+                  <select
+                    name="preference"
+                    value={formData.preference || "both"}
+                    onChange={handleInputChange}
+                    className={styles.select}
+                  >
+                    <option value="friday">🌙 Prefere Sexta-feira</option>
+                    <option value="saturday">⭐ Prefere Sábado</option>
+                    <option value="both">📅 Disponível ambos os dias</option>
+                  </select>
+                </div>
                 <div className={styles.formActions}>
                   <button onClick={handleSave} className={styles.saveBtn}>
                     💾 Salvar Alterações
@@ -233,7 +245,6 @@ const EmployeeDetails: React.FC = () => {
                 </div>
               </div>
             ) : (
-              // Modo de visualização
               <div className={styles.infoGrid}>
                 <div className={styles.infoSection}>
                   <h3>Informações Pessoais</h3>
@@ -260,7 +271,6 @@ const EmployeeDetails: React.FC = () => {
                     </span>
                   </div>
                 </div>
-
                 <div className={styles.infoSection}>
                   <h3>Informações de Trabalho</h3>
                   <div className={styles.infoItem}>
@@ -287,17 +297,15 @@ const EmployeeDetails: React.FC = () => {
                         : "Férias"}
                     </span>
                   </div>
-                </div>
-
-                <div className={styles.infoSection}>
-                  <h3>Estatísticas</h3>
                   <div className={styles.infoItem}>
-                    <strong>📊 Total de Escalas:</strong>
-                    <span>Carregando...</span>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <strong>⭐ Avaliação:</strong>
-                    <span>★★★★☆ (4.5)</span>
+                    <strong>⭐ Preferência:</strong>
+                    <span>
+                      {employee.preference === "friday"
+                        ? "Prefere Sexta-feira"
+                        : employee.preference === "saturday"
+                        ? "Prefere Sábado"
+                        : "Disponível ambos"}
+                    </span>
                   </div>
                 </div>
               </div>

@@ -29,7 +29,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   }, []);
 
   const login = async (credentials: LoginCredentials): Promise<boolean> => {
-    // Fake login validation
     const adminEmail = "admin@exemplo.com";
     const adminPassword = "admin123";
     const userEmail = "usuario@exemplo.com";

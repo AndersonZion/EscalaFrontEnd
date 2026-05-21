@@ -18,12 +18,10 @@ const Schedule: React.FC = () => {
         <button onClick={() => navigate("/")} className={styles.backButton}>
           ← Voltar para Dashboard
         </button>
-
         <div className={styles.header}>
           <h1>📅 Gerenciamento de Escalas</h1>
           <p>Visualize e edite as escalas de trabalho da sua equipe</p>
         </div>
-
         <div className={styles.content}>
           <div className={styles.calendarSection}>
             <Calendar
@@ -31,7 +29,6 @@ const Schedule: React.FC = () => {
               selectedDate={selectedDate}
             />
           </div>
-
           <div className={styles.scheduleSection}>
             {selectedDate && (
               <>

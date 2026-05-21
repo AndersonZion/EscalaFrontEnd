@@ -34,7 +34,6 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
           required
         />
       </div>
-
       <div className={styles.formGroup}>
         <label htmlFor="password" className={styles.label}>
           Senha
@@ -49,13 +48,10 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
           required
         />
       </div>
-
       {error && <div className={styles.error}>{error}</div>}
-
       <button type="submit" disabled={loading} className={styles.button}>
         {loading ? "Entrando..." : "Entrar"}
       </button>
-
       <div className={styles.demoInfo}>
         <p>Credenciais de demonstração:</p>
         <p>Admin: admin@exemplo.com / admin123</p>

@@ -23,20 +23,16 @@ const Incompatibilities: React.FC = () => {
       selectedEmployee === selectedIncompatible
     )
       return;
-
     const employee = getEmployeeById(selectedEmployee);
     const incompatible = getEmployeeById(selectedIncompatible);
-
     if (employee && incompatible) {
       const currentIncompatibles = employee.incompatibleWith || [];
       const currentIncompatiblesOfOther = incompatible.incompatibleWith || [];
-
       if (!currentIncompatibles.includes(selectedIncompatible)) {
         updateEmployee(selectedEmployee, {
           incompatibleWith: [...currentIncompatibles, selectedIncompatible],
         });
       }
-
       if (!currentIncompatiblesOfOther.includes(selectedEmployee)) {
         updateEmployee(selectedIncompatible, {
           incompatibleWith: [...currentIncompatiblesOfOther, selectedEmployee],
@@ -53,14 +49,12 @@ const Incompatibilities: React.FC = () => {
   ) => {
     const employee = getEmployeeById(empId);
     const incompatible = getEmployeeById(incompatibleId);
-
     if (employee) {
       const newIncompatibles = (employee.incompatibleWith || []).filter(
         (id) => id !== incompatibleId
       );
       updateEmployee(empId, { incompatibleWith: newIncompatibles });
     }
-
     if (incompatible) {
       const newIncompatiblesOfOther = (
         incompatible.incompatibleWith || []
@@ -71,11 +65,9 @@ const Incompatibilities: React.FC = () => {
     }
   };
 
-  // Filtrar apenas incompatibilidades existentes (sem duplicatas)
   const getUniqueIncompatibilities = () => {
     const pairs = new Set<string>();
     const result: Array<{ emp1: any; emp2: any }> = [];
-
     activeEmployees.forEach((emp) => {
       (emp.incompatibleWith || []).forEach((incId) => {
         const pairKey = `${emp.id}-${incId}`;
@@ -83,13 +75,10 @@ const Incompatibilities: React.FC = () => {
         if (!pairs.has(reverseKey) && emp.id < incId) {
           pairs.add(pairKey);
           const emp2 = getEmployeeById(incId);
-          if (emp2) {
-            result.push({ emp1: emp, emp2 });
-          }
+          if (emp2) result.push({ emp1: emp, emp2 });
         }
       });
     });
-
     return result;
   };
 
@@ -99,16 +88,13 @@ const Incompatibilities: React.FC = () => {
     <div>
       <Header />
       <div className={styles.container}>
-        {/* Botão Voltar para Dashboard */}
         <button onClick={() => navigate("/")} className={styles.backButton}>
           ← Voltar para Dashboard
         </button>
-
         <div className={styles.header}>
           <h1>🚫 Gerenciar Incompatibilidades</h1>
           <p>Defina quais funcionários não podem trabalhar juntos</p>
         </div>
-
         {!isAdmin ? (
           <div className={styles.infoBox}>
             💡 Apenas administradores podem gerenciar incompatibilidades.
@@ -155,7 +141,6 @@ const Incompatibilities: React.FC = () => {
                 </button>
               </div>
             </div>
-
             <div className={styles.listSection}>
               <h3>📋 Lista de Incompatibilidades</h3>
               <div className={styles.incompatibilitiesList}>
@@ -204,7 +189,6 @@ const Incompatibilities: React.FC = () => {
                 )}
               </div>
             </div>
-
             <div className={styles.infoBox}>
               💡 As incompatibilidades são aplicadas automaticamente ao
               regenerar a escala.

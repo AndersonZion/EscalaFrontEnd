@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   format,
   startOfMonth,
@@ -37,6 +37,8 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
     generateMonthlySchedule,
     employees,
     getWorkDaysOfMonth,
+    loadScheduleForYearMonth,
+    schedules,
   } = useSchedule();
   const { isAdmin } = useAuth();
 
@@ -50,31 +52,44 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
   });
   const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-  const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
-  const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
+  const hasValidSchedule = useMemo(() => {
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth();
+    const monthSchedules = schedules.filter((s) => {
+      const date = new Date(s.date);
+      return date.getFullYear() === year && date.getMonth() === month;
+    });
+    return monthSchedules.length > 0;
+  }, [schedules, currentMonth]);
+
+  const nextMonth = () => {
+    const newDate = addMonths(currentMonth, 1);
+    setCurrentMonth(newDate);
+    loadScheduleForYearMonth(newDate.getFullYear(), newDate.getMonth());
+  };
+
+  const prevMonth = () => {
+    const newDate = subMonths(currentMonth, 1);
+    setCurrentMonth(newDate);
+    loadScheduleForYearMonth(newDate.getFullYear(), newDate.getMonth());
+  };
 
   const handleRegenerateSchedule = () => {
     if (
       window.confirm(
-        "Isso irá regenerar toda a escala do mês. As alterações manuais serão perdidas. Deseja continuar?"
+        "Isso irá regenerar toda a escala do mês. Deseja continuar?"
       )
     ) {
-      const year = currentMonth.getFullYear();
-      const month = currentMonth.getMonth();
-      generateMonthlySchedule(year, month);
-      alert(
-        `Escala do mês regenerada com sucesso!\nDias de trabalho: Sextas e Sábados apenas.`
+      generateMonthlySchedule(
+        currentMonth.getFullYear(),
+        currentMonth.getMonth()
       );
+      alert(`Escala do mês ${format(currentMonth, "MMMM/yyyy")} regenerada!`);
     }
   };
 
-  const handleShowDetails = () => {
-    setIsModalOpen(true);
-  };
-
-  const handleOpenManualStart = () => {
-    setIsManualStartModalOpen(true);
-  };
+  const handleShowDetails = () => setIsModalOpen(true);
+  const handleOpenManualStart = () => setIsManualStartModalOpen(true);
 
   const getDaySchedule = (date: Date) => {
     const dateStr = format(date, "yyyy-MM-dd");
@@ -93,10 +108,15 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
   };
 
   const renderModalContent = () => {
-    const year = currentMonth.getFullYear();
-    const month = currentMonth.getMonth();
-    const groups = getGroupsForMonth(year, month, employees);
-    const workDays = getWorkDaysOfMonth(year, month);
+    const groups = getGroupsForMonth(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
+      employees
+    );
+    const workDays = getWorkDaysOfMonth(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth()
+    );
 
     if (!groups || groups.length === 0) {
       return (
@@ -152,12 +172,11 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
             </div>
           </div>
         </div>
-
         <div className={styles.modalColumn}>
           <div className={styles.sequenceSummary}>
             <h3>🔄 Sequência do Ciclo</h3>
             <p className={styles.sequenceInfo}>
-              Total de dias de trabalho: <strong>{workDays.length}</strong> dias
+              Total de dias: <strong>{workDays.length}</strong>
             </p>
             <div className={styles.sequenceCards}>
               {sequence.map((item, idx) => (
@@ -188,11 +207,9 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
             </div>
           </div>
         </div>
-
         <div className={styles.modalFooter}>
           <p className={styles.modalNote}>
-            💡 Os grupos rotacionam a cada mês para evitar repetição das mesmas
-            duplas.
+            💡 Os grupos rotacionam a cada mês para evitar repetição.
           </p>
         </div>
       </div>
@@ -207,6 +224,9 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
         </button>
         <h2 className={styles.monthTitle}>
           {format(currentMonth, "MMMM yyyy", { locale: ptBR })}
+          {hasValidSchedule && (
+            <span className={styles.savedBadge}>💾 Salvo</span>
+          )}
         </h2>
         <button onClick={nextMonth} className={styles.navBtn}>
           →
@@ -215,8 +235,8 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
 
       <div className={styles.workDaysInfo}>
         <span className={styles.workDaysBadge}>
-          📅 Dias de trabalho neste mês: {getWorkDaysCount()} dias (apenas
-          Sextas e Sábados)
+          📅 Dias de trabalho: {getWorkDaysCount()} dias (apenas Sextas e
+          Sábados)
         </span>
       </div>
 
@@ -226,7 +246,7 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
             onClick={handleRegenerateSchedule}
             className={styles.regenerateBtn}
           >
-            🔄 Regenerar Escala do Mês
+            🔄 Regenerar Escala
           </button>
           <button onClick={handleShowDetails} className={styles.detailsBtn}>
             📋 Detalhes dos Grupos
@@ -255,14 +275,14 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
 
       <div className={styles.days}>
         {calendarDays.map((day, index) => {
-          const schedules = getDaySchedule(day);
+          const schedulesForDay = getDaySchedule(day);
           const isSelected = selectedDate && isSameDay(day, selectedDate);
           const isCurrentMonth = isSameMonth(day, currentMonth);
           const workDay = isWorkDay(day);
           const showScheduleCount =
-            workDay && isCurrentMonth && schedules.length > 0;
+            workDay && isCurrentMonth && schedulesForDay.length > 0;
           const showNoSchedule =
-            workDay && isCurrentMonth && schedules.length === 0;
+            workDay && isCurrentMonth && schedulesForDay.length === 0;
           const showNonWorkDay = !workDay && isCurrentMonth;
 
           return (
@@ -278,7 +298,7 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
               <div className={styles.dayNumber}>{format(day, "d")}</div>
               {showScheduleCount && (
                 <div className={styles.scheduleCount}>
-                  {schedules.length} turno(s)
+                  {schedulesForDay.length} turno(s)
                 </div>
               )}
               {showNoSchedule && (
@@ -301,7 +321,7 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
           <div
             className={`${styles.legendColor} ${styles.nonWorkDayLegend}`}
           ></div>
-          <span>Dias sem trabalho (Domingo a Quinta)</span>
+          <span>Dias sem trabalho</span>
         </div>
       </div>
 

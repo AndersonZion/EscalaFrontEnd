@@ -111,8 +111,6 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
     const emp1Available = isAvailableForDayType(employee1Id, dayType);
     const emp2Available = isAvailableForDayType(employee2Id, dayType);
     if (!emp1Available || !emp2Available) {
-      const emp1 = getEmployeeById(employee1Id);
-      const emp2 = getEmployeeById(employee2Id);
       const dayText = dayType === "friday" ? "Sexta-feira" : "Sábado";
       setError(`❌ Funcionário não disponível para ${dayText}`);
       return;
@@ -225,7 +223,7 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
                     value="friday"
                     checked={dayType === "friday"}
                     onChange={() => setDayType("friday")}
-                  />
+                  />{" "}
                   🌙 Sexta-feira
                 </label>
                 <label className={styles.radioLabel}>
@@ -234,7 +232,7 @@ const ManualGroupStartModal: React.FC<ManualGroupStartModalProps> = ({
                     value="saturday"
                     checked={dayType === "saturday"}
                     onChange={() => setDayType("saturday")}
-                  />
+                  />{" "}
                   ⭐ Sábado
                 </label>
               </div>

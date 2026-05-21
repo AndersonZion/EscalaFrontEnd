@@ -67,6 +67,15 @@
   color: #718096;
 }
 
+.preferenceBadge {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  background: #edf2f7;
+  border-radius: 12px;
+  display: inline-block;
+  margin-top: 0.25rem;
+}
+
 .actions {
   margin: 0.75rem 0;
 }
@@ -187,32 +196,13 @@
   .scheduleGrid {
     padding: 1rem;
   }
-
   .grid {
     grid-template-columns: 1fr;
   }
-
   .title {
     font-size: 1rem;
   }
-
   .card {
     padding: 0.75rem;
-  }
-
-  .employeeName {
-    font-size: 1rem;
-  }
-
-  .emptyState {
-    padding: 1rem;
-  }
-
-  .emptyState p:first-child {
-    font-size: 1rem;
-  }
-
-  .note {
-    font-size: 0.75rem;
   }
 }

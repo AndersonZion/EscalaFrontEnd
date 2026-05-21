@@ -1,7 +1,7 @@
 import React from "react";
+import { useAuth } from "../../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import styles from "./Header.module.css";
-import { useAuth } from "../../contexts/AuthContext";
 
 const Header: React.FC = () => {
   const { user, logout, isAdmin } = useAuth();
@@ -19,7 +19,6 @@ const Header: React.FC = () => {
           <h1>Sistema de Escala</h1>
           {isAdmin && <span className={styles.badge}>Admin</span>}
         </div>
-
         <div className={styles.userInfo}>
           <span className={styles.userName}>{user?.name}</span>
           <button onClick={handleLogout} className={styles.logoutBtn}>
