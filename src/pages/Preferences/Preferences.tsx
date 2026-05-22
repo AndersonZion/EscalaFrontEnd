@@ -1,29 +1,45 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSchedule } from "../../contexts/ScheduleContext";
 import Header from "../../components/Header/Header";
+import PageHeader from "../../components/PageHeader/PageHeader";
 import styles from "./Preferences.module.css";
 
 const Preferences: React.FC = () => {
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
-  const { employees, updateEmployee } = useSchedule();
-  const [saving, setSaving] = useState(false);
+  const { employees, loadEmployees, updateEmployee, loading } = useSchedule();
+  const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState<"all" | "friday" | "saturday" | "both">(
     "all"
   );
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ type: string; text: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    loadEmployees();
+  }, []);
 
   const updatePreference = async (
     employeeId: string,
     preference: "friday" | "saturday" | "both"
   ) => {
     if (!isAdmin) return;
+
     setSaving(true);
     try {
-      updateEmployee(employeeId, { preference });
+      await updateEmployee(employeeId, { preference });
+      setMessage({
+        type: "success",
+        text: "Preferência atualizada com sucesso!",
+      });
+      setTimeout(() => setMessage(null), 3000);
     } catch (error) {
-      alert("Erro ao salvar preferência. Tente novamente.");
+      setMessage({ type: "error", text: "Erro ao atualizar preferência" });
+      setTimeout(() => setMessage(null), 3000);
     } finally {
       setSaving(false);
     }
@@ -35,6 +51,8 @@ const Preferences: React.FC = () => {
         return "🌙 Sexta-feira";
       case "saturday":
         return "⭐ Sábado";
+      case "both":
+        return "📅 Ambos os dias";
       default:
         return "📅 Ambos os dias";
     }
@@ -46,6 +64,8 @@ const Preferences: React.FC = () => {
         return styles.preferenceFriday;
       case "saturday":
         return styles.preferenceSaturday;
+      case "both":
+        return styles.preferenceBoth;
       default:
         return styles.preferenceBoth;
     }
@@ -56,6 +76,12 @@ const Preferences: React.FC = () => {
     return emp.preference === filter;
   });
 
+  const searchFiltered = filteredEmployees.filter(
+    (emp) =>
+      emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      emp.position.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   const stats = {
     total: employees.length,
     friday: employees.filter((e) => e.preference === "friday").length,
@@ -64,17 +90,36 @@ const Preferences: React.FC = () => {
       .length,
   };
 
+  if (loading) {
+    return (
+      <div>
+        <Header />
+        <div className={styles.container}>
+          <div className={styles.loading}>Carregando...</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <Header />
       <div className={styles.container}>
-        <button onClick={() => navigate("/")} className={styles.backButton}>
-          ← Voltar para Dashboard
-        </button>
-        <div className={styles.header}>
-          <h1>📅 Preferências de Disponibilidade</h1>
-          <p>Defina quais dias cada funcionário prefere trabalhar</p>
-        </div>
+        <PageHeader
+          icon="⭐"
+          title="Preferências de Disponibilidade"
+          subtitle="Defina quais dias cada funcionário prefere trabalhar"
+          showBackButton={true}
+          backTo="/"
+        />
+
+        {message && (
+          <div className={`${styles.message} ${styles[message.type]}`}>
+            {message.text}
+          </div>
+        )}
+
+        {/* Stats Cards */}
         <div className={styles.statsContainer}>
           <div className={`${styles.statCard} ${styles.statTotal}`}>
             <div className={styles.statValue}>{stats.total}</div>
@@ -93,6 +138,8 @@ const Preferences: React.FC = () => {
             <div className={styles.statLabel}>📅 Ambos</div>
           </div>
         </div>
+
+        {/* Filtros */}
         <div className={styles.filterContainer}>
           <button
             className={`${styles.filterBtn} ${
@@ -127,15 +174,24 @@ const Preferences: React.FC = () => {
             📅 Ambos ({stats.both})
           </button>
         </div>
-        <div className={styles.infoBox}>
-          💡 <strong>Como funciona:</strong> A escala automática respeitará
-          estas preferências. Funcionários que preferem <strong>Sexta</strong>{" "}
-          só serão alocados nesse dia, os que preferem <strong>Sábado</strong>{" "}
-          apenas no sábado, e os que escolhem <strong>Ambos</strong> podem
-          trabalhar em qualquer dia.
+
+        {/* Busca */}
+        <div className={styles.searchBar}>
+          <input
+            type="text"
+            placeholder="🔍 Buscar por nome ou cargo..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={styles.searchInput}
+          />
+          <div className={styles.stats}>
+            Mostrando {searchFiltered.length} de {employees.length} funcionários
+          </div>
         </div>
+
+        {/* Lista de Funcionários */}
         <div className={styles.employeesList}>
-          {filteredEmployees.map((employee) => (
+          {searchFiltered.map((employee) => (
             <div key={employee.id} className={styles.preferenceCard}>
               <div className={styles.employeeInfo}>
                 <div className={styles.avatar}>{employee.name.charAt(0)}</div>
@@ -144,6 +200,7 @@ const Preferences: React.FC = () => {
                   <div className={styles.position}>{employee.position}</div>
                 </div>
               </div>
+
               {isAdmin ? (
                 <div className={styles.preferenceSelector}>
                   <button
@@ -152,6 +209,7 @@ const Preferences: React.FC = () => {
                     }`}
                     onClick={() => updatePreference(employee.id, "friday")}
                     disabled={saving}
+                    title="Prefere trabalhar apenas na Sexta-feira"
                   >
                     🌙 Sexta
                   </button>
@@ -161,6 +219,7 @@ const Preferences: React.FC = () => {
                     }`}
                     onClick={() => updatePreference(employee.id, "saturday")}
                     disabled={saving}
+                    title="Prefere trabalhar apenas no Sábado"
                   >
                     ⭐ Sábado
                   </button>
@@ -172,6 +231,7 @@ const Preferences: React.FC = () => {
                     }`}
                     onClick={() => updatePreference(employee.id, "both")}
                     disabled={saving}
+                    title="Pode trabalhar em ambos os dias"
                   >
                     📅 Ambos
                   </button>
@@ -188,12 +248,14 @@ const Preferences: React.FC = () => {
             </div>
           ))}
         </div>
+
         {!isAdmin && (
           <div className={styles.infoBox}>
             👤 Apenas administradores podem alterar as preferências de
             disponibilidade.
           </div>
         )}
+
         {isAdmin && (
           <div className={styles.actionBox}>
             <h3>⚙️ Como funciona na geração da escala</h3>
@@ -207,6 +269,9 @@ const Preferences: React.FC = () => {
                 ✅ Funcionários que preferem SÁBADO só trabalham aos sábados
               </li>
               <li>✅ Funcionários com AMBOS podem trabalhar em qualquer dia</li>
+              <li>
+                🔄 O sistema tenta balancear a escala conforme as preferências
+              </li>
             </ul>
           </div>
         )}

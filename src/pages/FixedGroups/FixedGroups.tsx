@@ -1,103 +1,232 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { useSchedule } from "../../contexts/ScheduleContext";
 import { useAuth } from "../../contexts/AuthContext";
+import { useSchedule } from "../../contexts/ScheduleContext";
 import Header from "../../components/Header/Header";
+import PageHeader from "../../components/PageHeader/PageHeader";
 import styles from "./FixedGroups.module.css";
 
 const FixedGroups: React.FC = () => {
-  const navigate = useNavigate();
   const { isAdmin } = useAuth();
-  const { employees, getFixedGroups, updateFixedGroups, clearFixedGroups } =
-    useSchedule();
-  const [groups, setGroups] = useState<any[][]>([]);
-  const [availableEmployees, setAvailableEmployees] = useState<any[]>([]);
-  const [editingGroup, setEditingGroup] = useState<number | null>(null);
-  const [tempEmployee1, setTempEmployee1] = useState<string>("");
-  const [tempEmployee2, setTempEmployee2] = useState<string>("");
+  const {
+    employees,
+    loadEmployees,
+    loadFixedGroups,
+    saveFixedGroups,
+    getAvailableEmployeesForSwap,
+    loading,
+  } = useSchedule();
+
+  const [groups, setGroups] = useState<any[]>([]);
+  const [leftoverEmployees, setLeftoverEmployees] = useState<any[]>([]);
   const [message, setMessage] = useState<{ type: string; text: string } | null>(
     null
   );
+  const [editingGroup, setEditingGroup] = useState<number | null>(null);
+  const [editingPosition, setEditingPosition] = useState<
+    "first" | "second" | null
+  >(null);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("");
+  const [saving, setSaving] = useState<boolean>(false);
+  const [dataLoaded, setDataLoaded] = useState<boolean>(false);
 
   useEffect(() => {
-    loadGroups();
+    const loadData = async () => {
+      console.log("🔃 Iniciando carregamento de dados...");
+      await loadEmployees();
+      await loadGroups();
+      setDataLoaded(true);
+    };
+
+    loadData();
   }, []);
 
-  const loadGroups = () => {
-    const fixedGroups = getFixedGroups();
-    setGroups(fixedGroups);
+  useEffect(() => {
+    if (employees.length > 0 && groups.length > 0) {
+      calculateLeftover(groups);
+    }
+  }, [employees, groups]);
 
-    // Lista de funcionários ativos
-    const activeEmps = employees.filter((e) => e.status === "active");
-    setAvailableEmployees(activeEmps);
+  const loadGroups = async () => {
+    try {
+      const data = await loadFixedGroups();
+      console.log("✅ Grupos carregados:", data);
+      setGroups(data);
+      calculateLeftover(data);
+    } catch (error) {
+      console.error("❌ Erro ao carregar grupos:", error);
+      const emptyGroups = [
+        [
+          { id: "", name: "", position: "" },
+          { id: "", name: "", position: "" },
+        ],
+      ];
+      setGroups(emptyGroups);
+      calculateLeftover(emptyGroups);
+    }
   };
 
-  const handleEditGroup = (index: number) => {
-    setEditingGroup(index);
-    setTempEmployee1(groups[index][0]?.id || "");
-    setTempEmployee2(groups[index][1]?.id || "");
+  const calculateLeftover = (currentGroups: any[]) => {
+    const usedIds = new Set<string>();
+    currentGroups.forEach((group) => {
+      if (group[0]?.id && group[0].id !== "") usedIds.add(String(group[0].id));
+      if (group[1]?.id && group[1].id !== "") usedIds.add(String(group[1].id));
+    });
+
+    const leftover = employees.filter(
+      (emp) => emp.status === "active" && !usedIds.has(String(emp.id))
+    );
+    setLeftoverEmployees(leftover);
   };
 
-  const handleSaveGroup = (index: number) => {
-    if (!tempEmployee1 || !tempEmployee2) {
-      setMessage({ type: "error", text: "Selecione ambos os funcionários!" });
+  const handleSaveGroups = async (newGroups: any[]) => {
+    setSaving(true);
+    try {
+      console.log("💾 Salvando grupos...", JSON.stringify(newGroups, null, 2));
+
+      setGroups(newGroups);
+      await saveFixedGroups(newGroups);
+      calculateLeftover(newGroups);
+
+      setMessage({ type: "success", text: "✅ Grupos salvos com sucesso!" });
+      setTimeout(() => setMessage(null), 3000);
+    } catch (error) {
+      console.error("❌ Erro ao salvar grupos:", error);
+      setMessage({ type: "error", text: "❌ Erro ao salvar grupos!" });
+      setTimeout(() => setMessage(null), 3000);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddGroup = () => {
+    const newGroups = [
+      ...groups,
+      [
+        { id: "", name: "", position: "" },
+        { id: "", name: "", position: "" },
+      ],
+    ];
+    handleSaveGroups(newGroups);
+    setMessage({ type: "success", text: "Novo grupo adicionado!" });
+    setTimeout(() => setMessage(null), 3000);
+  };
+
+  const handleRemoveGroup = (index: number) => {
+    if (groups.length <= 1) {
+      setMessage({ type: "error", text: "Deve haver pelo menos um grupo!" });
+      setTimeout(() => setMessage(null), 3000);
+      return;
+    }
+    const newGroups = groups.filter((_, i) => i !== index);
+    handleSaveGroups(newGroups);
+    setMessage({ type: "success", text: "Grupo removido!" });
+    setTimeout(() => setMessage(null), 3000);
+  };
+
+  const handleClearAllGroups = () => {
+    if (window.confirm("Tem certeza que deseja limpar todos os grupos?")) {
+      const emptyGroups = groups.map(() => [
+        { id: "", name: "", position: "" },
+        { id: "", name: "", position: "" },
+      ]);
+      handleSaveGroups(emptyGroups);
+    }
+  };
+
+  const handleEditEmployee = (
+    groupIndex: number,
+    position: "first" | "second"
+  ) => {
+    console.log("✏️ Editando:", { groupIndex, position });
+    setEditingGroup(groupIndex);
+    setEditingPosition(position);
+    setSelectedEmployeeId("");
+  };
+
+  const handleConfirmSelection = async () => {
+    if (editingGroup === null || editingPosition === null) return;
+
+    if (!selectedEmployeeId) {
+      setMessage({ type: "error", text: "Selecione um funcionário!" });
+      setTimeout(() => setMessage(null), 3000);
       return;
     }
 
-    if (tempEmployee1 === tempEmployee2) {
-      setMessage({
-        type: "error",
-        text: "Os funcionários devem ser diferentes!",
-      });
+    const selectedIdStr = String(selectedEmployeeId);
+    const employee = employees.find((e) => String(e.id) === selectedIdStr);
+
+    if (!employee) {
+      setMessage({ type: "error", text: "Funcionário não encontrado!" });
+      setTimeout(() => setMessage(null), 3000);
       return;
     }
 
-    // Verificar se os funcionários são compatíveis
-    const emp1 = employees.find((e) => e.id === tempEmployee1);
-    const emp2 = employees.find((e) => e.id === tempEmployee2);
+    // Verificar duplicidade
+    let duplicateGroupIndex = -1;
+    for (let i = 0; i < groups.length; i++) {
+      if (i === editingGroup) continue;
+      if (
+        String(groups[i][0]?.id) === selectedIdStr ||
+        String(groups[i][1]?.id) === selectedIdStr
+      ) {
+        duplicateGroupIndex = i;
+        break;
+      }
+    }
 
-    if (
-      emp1?.incompatibleWith?.includes(tempEmployee2) ||
-      emp2?.incompatibleWith?.includes(tempEmployee1)
-    ) {
+    if (duplicateGroupIndex !== -1) {
       setMessage({
         type: "error",
-        text: `${emp1?.name} e ${emp2?.name} são INCOMPATÍVEIS!`,
+        text: `⚠️ ${employee.name} já está no Grupo ${
+          duplicateGroupIndex + 1
+        }!`,
       });
+      setTimeout(() => setMessage(null), 3000);
       return;
     }
 
     // Criar novos grupos
-    const newGroups = [...groups];
-    newGroups[index] = [emp1, emp2];
+    const newGroups = JSON.parse(JSON.stringify(groups));
+    const employeeData = {
+      id: String(employee.id),
+      name: employee.name,
+      position: employee.position,
+      preference: employee.preference || "both",
+      status: employee.status,
+    };
 
-    setGroups(newGroups);
-    updateFixedGroups(newGroups);
+    if (editingPosition === "first") {
+      newGroups[editingGroup][0] = employeeData;
+    } else {
+      newGroups[editingGroup][1] = employeeData;
+    }
+
+    await handleSaveGroups(newGroups);
+
     setEditingGroup(null);
-    setMessage({ type: "success", text: "Grupos atualizados com sucesso!" });
+    setEditingPosition(null);
+    setSelectedEmployeeId("");
+
+    setMessage({
+      type: "success",
+      text: `${employee.name} adicionado ao Grupo ${editingGroup + 1}!`,
+    });
     setTimeout(() => setMessage(null), 3000);
   };
 
-  const handleResetGroups = () => {
-    if (
-      window.confirm(
-        "Isso irá recriar todos os grupos aleatoriamente. Continuar?"
-      )
-    ) {
-      clearFixedGroups();
-      loadGroups();
-      setMessage({ type: "success", text: "Grupos recriados aleatoriamente!" });
-      setTimeout(() => setMessage(null), 3000);
-    }
+  const handleCancelEdit = () => {
+    setEditingGroup(null);
+    setEditingPosition(null);
+    setSelectedEmployeeId("");
   };
 
   const getEmployeeName = (emp: any) => {
-    if (!emp) return "Selecionar";
+    if (!emp || !emp.id || emp.id === "") return "➕ Clique para adicionar";
     return `${emp.name} (${emp.position})`;
   };
 
   const getEmployeePreference = (emp: any) => {
-    if (!emp) return "";
+    if (!emp || !emp.id) return "";
     switch (emp.preference) {
       case "friday":
         return "🌙 Sexta";
@@ -108,18 +237,28 @@ const FixedGroups: React.FC = () => {
     }
   };
 
+  if (loading || !dataLoaded) {
+    return (
+      <div>
+        <Header />
+        <div className={styles.container}>
+          <div className={styles.loading}>Carregando dados...</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <Header />
       <div className={styles.container}>
-        <button onClick={() => navigate("/")} className={styles.backButton}>
-          ← Voltar para Dashboard
-        </button>
-
-        <div className={styles.header}>
-          <h1>🔧 Gerenciar Grupos Fixos</h1>
-          <p>Edite permanentemente a composição das duplas</p>
-        </div>
+        <PageHeader
+          icon="🔧"
+          title="Grupos Fixos"
+          subtitle="Crie e edite manualmente as duplas da escala"
+          showBackButton={true}
+          backTo="/"
+        />
 
         {message && (
           <div className={`${styles.message} ${styles[message.type]}`}>
@@ -128,130 +267,201 @@ const FixedGroups: React.FC = () => {
         )}
 
         <div className={styles.infoBox}>
-          💡 <strong>Como funciona:</strong> Altere os grupos fixos
-          permanentemente. A sequência futura usará os novos grupos. A troca
-          diária não é afetada.
+          💡 <strong>Como funciona:</strong> Clique em "➕ Clique para
+          adicionar", selecione um funcionário na lista e clique em "💾 Salvar".
+          Os dados são salvos no banco de dados.
         </div>
 
+        {isAdmin && (
+          <div className={styles.actionsBar}>
+            <button
+              onClick={handleAddGroup}
+              disabled={saving}
+              className={styles.addGroupBtn}
+            >
+              + Adicionar Grupo
+            </button>
+            <button
+              onClick={handleClearAllGroups}
+              disabled={saving}
+              className={styles.clearBtn}
+            >
+              🗑️ Limpar Todos os Grupos
+            </button>
+          </div>
+        )}
+
         <div className={styles.groupsContainer}>
-          {groups.map((group, idx) => (
-            <div key={idx} className={styles.groupCard}>
+          {groups.map((group, groupIndex) => (
+            <div key={groupIndex} className={styles.groupCard}>
               <div className={styles.groupHeader}>
-                <span className={styles.groupBadge}>Grupo {idx + 1}</span>
-                {editingGroup !== idx && (
+                <span className={styles.groupBadge}>
+                  Grupo {groupIndex + 1}
+                </span>
+                {isAdmin && groups.length > 1 && (
                   <button
-                    className={styles.editBtn}
-                    onClick={() => handleEditGroup(idx)}
-                    disabled={!isAdmin}
+                    onClick={() => handleRemoveGroup(groupIndex)}
+                    disabled={saving}
+                    className={styles.removeGroupBtn}
                   >
-                    ✏️ Editar
+                    ✕
                   </button>
                 )}
               </div>
 
-              {editingGroup === idx ? (
-                <div className={styles.editForm}>
-                  <div className={styles.selectGroup}>
-                    <label>Funcionário 1 (Diurno) 🌞</label>
-                    <select
-                      value={tempEmployee1}
-                      onChange={(e) => setTempEmployee1(e.target.value)}
-                      className={styles.select}
-                    >
-                      <option value="">Selecione...</option>
-                      {availableEmployees.map((emp) => (
-                        <option key={emp.id} value={emp.id}>
-                          {emp.name} - {emp.position}{" "}
-                          {getEmployeePreference(emp)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className={styles.selectGroup}>
-                    <label>Funcionário 2 (Noturno) 🌙</label>
-                    <select
-                      value={tempEmployee2}
-                      onChange={(e) => setTempEmployee2(e.target.value)}
-                      className={styles.select}
-                    >
-                      <option value="">Selecione...</option>
-                      {availableEmployees
-                        .filter((e) => e.id !== tempEmployee1)
-                        .map((emp) => (
-                          <option key={emp.id} value={emp.id}>
-                            {emp.name} - {emp.position}{" "}
-                            {getEmployeePreference(emp)}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                  <div className={styles.editActions}>
-                    <button
-                      className={styles.saveBtn}
-                      onClick={() => handleSaveGroup(idx)}
-                    >
-                      💾 Salvar
-                    </button>
-                    <button
-                      className={styles.cancelBtn}
-                      onClick={() => setEditingGroup(null)}
-                    >
-                      ❌ Cancelar
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className={styles.groupBody}>
-                  <div className={styles.member}>
-                    <span className={styles.memberIcon}>🌞</span>
-                    <div className={styles.memberInfo}>
-                      <span className={styles.memberName}>
-                        {getEmployeeName(group[0])}
-                      </span>
-                      <span className={styles.memberPref}>
-                        {getEmployeePreference(group[0])}
-                      </span>
-                    </div>
-                  </div>
-                  <div className={styles.vs}>VS</div>
-                  <div className={styles.member}>
-                    <span className={styles.memberIcon}>🌙</span>
-                    <div className={styles.memberInfo}>
-                      <span className={styles.memberName}>
-                        {getEmployeeName(group[1])}
-                      </span>
-                      <span className={styles.memberPref}>
-                        {getEmployeePreference(group[1])}
-                      </span>
-                    </div>
+              <div className={styles.groupBody}>
+                {/* Funcionário 1 (Diurno) */}
+                <div className={styles.member}>
+                  <span className={styles.memberIcon}>🌞</span>
+                  <div className={styles.memberInfo}>
+                    {editingGroup === groupIndex &&
+                    editingPosition === "first" ? (
+                      <div className={styles.editContainer}>
+                        <select
+                          value={selectedEmployeeId}
+                          onChange={(e) =>
+                            setSelectedEmployeeId(e.target.value)
+                          }
+                          className={styles.selectInline}
+                        >
+                          <option value="">Selecione um funcionário...</option>
+                          {getAvailableEmployeesForSwap(
+                            groups,
+                            groupIndex,
+                            "first"
+                          ).map((emp) => (
+                            <option key={emp.id} value={String(emp.id)}>
+                              {emp.name} - {emp.position}{" "}
+                              {getEmployeePreference(emp)}
+                            </option>
+                          ))}
+                        </select>
+                        <div className={styles.editButtons}>
+                          <button
+                            onClick={handleConfirmSelection}
+                            disabled={saving}
+                            className={styles.saveEditBtn}
+                          >
+                            💾 Salvar
+                          </button>
+                          <button
+                            onClick={handleCancelEdit}
+                            className={styles.cancelEditBtn}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <span
+                          className={styles.employeeName}
+                          onClick={() =>
+                            isAdmin && handleEditEmployee(groupIndex, "first")
+                          }
+                        >
+                          {getEmployeeName(group[0])}
+                        </span>
+                        <span className={styles.memberPref}>
+                          {getEmployeePreference(group[0])}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
-              )}
+
+                <div className={styles.vs}>VS</div>
+
+                {/* Funcionário 2 (Noturno) */}
+                <div className={styles.member}>
+                  <span className={styles.memberIcon}>🌙</span>
+                  <div className={styles.memberInfo}>
+                    {editingGroup === groupIndex &&
+                    editingPosition === "second" ? (
+                      <div className={styles.editContainer}>
+                        <select
+                          value={selectedEmployeeId}
+                          onChange={(e) =>
+                            setSelectedEmployeeId(e.target.value)
+                          }
+                          className={styles.selectInline}
+                        >
+                          <option value="">Selecione um funcionário...</option>
+                          {getAvailableEmployeesForSwap(
+                            groups,
+                            groupIndex,
+                            "second"
+                          ).map((emp) => (
+                            <option key={emp.id} value={String(emp.id)}>
+                              {emp.name} - {emp.position}{" "}
+                              {getEmployeePreference(emp)}
+                            </option>
+                          ))}
+                        </select>
+                        <div className={styles.editButtons}>
+                          <button
+                            onClick={handleConfirmSelection}
+                            disabled={saving}
+                            className={styles.saveEditBtn}
+                          >
+                            💾 Salvar
+                          </button>
+                          <button
+                            onClick={handleCancelEdit}
+                            className={styles.cancelEditBtn}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <span
+                          className={styles.employeeName}
+                          onClick={() =>
+                            isAdmin && handleEditEmployee(groupIndex, "second")
+                          }
+                        >
+                          {getEmployeeName(group[1])}
+                        </span>
+                        <span className={styles.memberPref}>
+                          {getEmployeePreference(group[1])}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           ))}
         </div>
 
-        {isAdmin && (
-          <div className={styles.actionBox}>
-            <button onClick={handleResetGroups} className={styles.resetBtn}>
-              🔄 Recriar Grupos Aleatoriamente
-            </button>
-            <p className={styles.actionNote}>
-              ⚠️ Isso irá recriar todos os grupos do zero, mantendo as regras de
-              incompatibilidade e preferências.
-            </p>
+        {/* Funcionários sem dupla */}
+        {leftoverEmployees.length > 0 && (
+          <div className={styles.leftoverSection}>
+            <h3>⚠️ Funcionários sem dupla ({leftoverEmployees.length})</h3>
+            <div className={styles.leftoverList}>
+              {leftoverEmployees.map((emp) => (
+                <div key={emp.id} className={styles.leftoverItem}>
+                  <span className={styles.leftoverName}>{emp.name}</span>
+                  <span className={styles.leftoverPosition}>
+                    ({emp.position})
+                  </span>
+                  <span className={styles.leftoverPreference}>
+                    {getEmployeePreference(emp)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        <div className={styles.infoBox}>
-          <strong>📌 Importante:</strong>
-          <ul>
-            <li>✅ A edição altera os grupos permanentemente</li>
-            <li>✅ A sequência futura usa os novos grupos</li>
-            <li>✅ A continuidade entre meses é mantida</li>
-            <li>✅ A troca diária (Drag & Drop) continua separada</li>
-          </ul>
-        </div>
+        {leftoverEmployees.length === 0 &&
+          groups.some((g) => g[0]?.id && g[1]?.id) && (
+            <div className={styles.successBox}>
+              ✅ Todos os funcionários estão alocados em grupos!
+            </div>
+          )}
       </div>
     </div>
   );

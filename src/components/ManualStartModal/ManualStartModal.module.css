@@ -24,14 +24,13 @@
 .modal {
   background: white;
   border-radius: 16px;
+  max-width: 500px;
   width: 90%;
-  max-width: 550px;
   max-height: 85vh;
   display: flex;
   flex-direction: column;
   animation: slideUp 0.3s ease;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
 }
 
 @keyframes slideUp {
@@ -49,14 +48,14 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.25rem 1.5rem;
+  padding: 1rem 1.5rem;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  flex-shrink: 0;
+  border-radius: 16px 16px 0 0;
 }
 
 .header h2 {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   margin: 0;
 }
 
@@ -68,7 +67,7 @@
   height: 32px;
   border-radius: 50%;
   cursor: pointer;
-  font-size: 1.1rem;
+  font-size: 1rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -86,16 +85,32 @@
   flex: 1;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+.message {
+  padding: 0.75rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  animation: fadeIn 0.3s ease;
+}
+
+.message.success {
+  background: #dcfce7;
+  color: #16a34a;
+  border-left: 4px solid #22c55e;
+}
+
+.message.error {
+  background: #fed7d7;
+  color: #c53030;
+  border-left: 4px solid #f56565;
 }
 
 .formGroup {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  margin-bottom: 1.5rem;
 }
 
 .formGroup label {
@@ -113,7 +128,6 @@
   font-size: 0.9rem;
   transition: all 0.3s ease;
   background: white;
-  box-sizing: border-box;
 }
 
 .select:focus,
@@ -122,76 +136,47 @@
   border-color: #667eea;
 }
 
-.radioGroup {
-  display: flex;
-  gap: 1.5rem;
-  align-items: center;
-  flex-wrap: wrap;
+.helperText {
+  font-size: 0.7rem;
+  color: #718096;
 }
 
-.radioLabel {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-
-.errorBox {
-  background: #fed7d7;
-  color: #c53030;
+.addBtn {
+  width: 100%;
   padding: 0.75rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  border-left: 3px solid #c53030;
-}
-
-.warningBox {
-  background: #fef3c7;
-  color: #856404;
-  padding: 0.75rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  border-left: 3px solid #f59e0b;
-}
-
-.submitBtn {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border: none;
-  padding: 0.75rem;
   border-radius: 8px;
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
   transition: all 0.3s ease;
-  margin-top: 0.5rem;
-  width: 100%;
+  margin-bottom: 1.5rem;
 }
 
-.submitBtn:hover:not(:disabled) {
+.addBtn:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
-.submitBtn:disabled {
+.addBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.existingStarts {
-  margin-top: 1.5rem;
-  padding-top: 1rem;
+.listSection {
   border-top: 1px solid #e2e8f0;
+  padding-top: 1rem;
 }
 
-.existingStarts h3 {
+.listSection h3 {
   font-size: 0.9rem;
   color: #333;
   margin-bottom: 0.75rem;
 }
 
-.startsList {
+.manualStartsList {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -199,16 +184,17 @@
   overflow-y: auto;
 }
 
-.startItem {
+.manualStartItem {
   display: flex;
   justify-content: space-between;
   align-items: center;
   background: #f7fafc;
   padding: 0.75rem;
   border-radius: 8px;
+  font-size: 0.8rem;
 }
 
-.startInfo {
+.manualStartInfo {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -234,9 +220,6 @@
   border-radius: 50%;
   cursor: pointer;
   font-size: 0.8rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transition: all 0.2s ease;
 }
 
@@ -255,16 +238,12 @@
   color: #2c5282;
 }
 
-.infoBox ul {
-  margin: 0.25rem 0 0 1rem;
-}
-
 @media (max-width: 768px) {
   .modal {
     width: 95%;
   }
   .header {
-    padding: 1rem;
+    padding: 0.75rem 1rem;
   }
   .header h2 {
     font-size: 1rem;
@@ -272,46 +251,4 @@
   .content {
     padding: 1rem;
   }
-  .radioGroup {
-    flex-direction: column;
-    gap: 0.5rem;
-    align-items: flex-start;
-  }
-}
-
-/* Adicione ao final do arquivo */
-
-.helperText {
-  font-size: 0.7rem;
-  color: #718096;
-  margin-top: 0.25rem;
-  display: block;
-}
-
-.startDateRow {
-  display: flex;
-  gap: 0.5rem;
-  align-items: baseline;
-  margin-bottom: 0.25rem;
-}
-
-.startDateLabel {
-  font-size: 0.7rem;
-  color: #718096;
-  min-width: 100px;
-}
-
-.startDateValue {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #667eea;
-}
-
-.startGroup {
-  font-size: 0.8rem;
-  color: #2d3748;
-  font-weight: 500;
-  margin-top: 0.25rem;
-  padding-top: 0.25rem;
-  border-top: 1px dashed #e2e8f0;
 }

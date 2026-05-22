@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { format, getDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useSchedule } from "../../contexts/ScheduleContext";
@@ -13,13 +13,11 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
   const {
     getSchedulesByDate,
     getEmployeeById,
-    swapEmployees,
     updateSchedule,
-    updateEmployeeInSchedule,
     employees,
+    loadSchedule,
   } = useSchedule();
   const { isAdmin } = useAuth();
-  const [draggedItem, setDraggedItem] = useState<string | null>(null);
   const [editingNote, setEditingNote] = useState<string | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<{
     scheduleId: string;
@@ -27,12 +25,51 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
   }>({ scheduleId: "", show: false });
 
   const dateStr = format(date, "yyyy-MM-dd");
-  const schedules = getSchedulesByDate(dateStr);
   const dayName = format(date, "EEEE", { locale: ptBR });
+
+  // Função para buscar funcionário (com fallback para cache)
+  const getEmployee = (id: string) => {
+    // Primeiro tenta pelo contexto
+    let emp = getEmployeeById(id);
+
+    // Se não encontrar, busca no cache do localStorage
+    if (!emp) {
+      const cached = localStorage.getItem("employees_cache");
+      if (cached) {
+        const employeesList = JSON.parse(cached);
+        emp = employeesList.find((e: any) => String(e.id) === String(id));
+        if (emp) {
+          console.log(`📦 Funcionário ${id} encontrado no cache:`, emp.name);
+        }
+      }
+    }
+
+    return emp;
+  };
+
+  // Buscar escalas para esta data específica
+  const daySchedules = getSchedulesByDate(dateStr);
+
+  console.log(`📅 Buscando escalas para ${dateStr}:`, daySchedules.length);
 
   const isWorkDay = () => {
     const dayOfWeek = getDay(date);
     return dayOfWeek === 5 || dayOfWeek === 6;
+  };
+
+  const handleUpdateNote = async (scheduleId: string, note: string) => {
+    await updateSchedule(scheduleId, "", note);
+    setEditingNote(null);
+    await loadSchedule(date.getFullYear(), date.getMonth() + 1);
+  };
+
+  const handleEmployeeChange = async (
+    scheduleId: string,
+    employeeId: string
+  ) => {
+    await updateSchedule(scheduleId, employeeId);
+    setSelectedEmployee({ scheduleId: "", show: false });
+    await loadSchedule(date.getFullYear(), date.getMonth() + 1);
   };
 
   if (!isWorkDay()) {
@@ -51,43 +88,19 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
     );
   }
 
-  if (schedules.length === 0) {
+  if (daySchedules.length === 0) {
     return (
       <div className={styles.emptyState}>
         <p>
-          Não há escalas para {dayName}, {format(date, "dd/MM/yyyy")}.
+          📅 {format(date, "dd/MM/yyyy")} - {dayName}
         </p>
+        <p className={styles.note}>Não há escalas para este dia.</p>
         <p className={styles.note}>
-          Clique em "Regenerar Escala do Mês" para gerar as escalas.
+          Clique em "Gerar Escala do Mês" para criar as escalas.
         </p>
       </div>
     );
   }
-
-  const handleDragStart = (scheduleId: string) => {
-    if (!isAdmin) return;
-    setDraggedItem(scheduleId);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
-
-  const handleDrop = (targetScheduleId: string) => {
-    if (!isAdmin || !draggedItem) return;
-    swapEmployees(draggedItem, targetScheduleId);
-    setDraggedItem(null);
-  };
-
-  const handleUpdateNote = (scheduleId: string, note: string) => {
-    updateSchedule(scheduleId, { notes: note });
-    setEditingNote(null);
-  };
-
-  const handleEmployeeChange = (scheduleId: string, employeeId: string) => {
-    updateEmployeeInSchedule(scheduleId, employeeId);
-    setSelectedEmployee({ scheduleId: "", show: false });
-  };
 
   return (
     <div className={styles.scheduleGrid}>
@@ -95,23 +108,14 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
         📅 Escala para {dayName} - {format(date, "dd/MM/yyyy")}
       </h3>
       <div className={styles.grid}>
-        {schedules.map((schedule) => {
-          const employee = getEmployeeById(schedule.employeeId);
+        {daySchedules.map((schedule) => {
+          const employee = getEmployee(schedule.employeeId);
           const otherEmployees = employees.filter(
             (emp) => emp.id !== schedule.employeeId
           );
 
           return (
-            <div
-              key={schedule.id}
-              className={`${styles.card} ${
-                draggedItem === schedule.id ? styles.dragging : ""
-              }`}
-              draggable={isAdmin}
-              onDragStart={() => handleDragStart(schedule.id)}
-              onDragOver={handleDragOver}
-              onDrop={() => handleDrop(schedule.id)}
-            >
+            <div key={schedule.id} className={styles.card}>
               <div className={styles.shiftBadge}>
                 {schedule.shift === "day"
                   ? "🌞 Turno Diurno"
@@ -119,10 +123,12 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
               </div>
               <div className={styles.employeeInfo}>
                 <div className={styles.employeeName}>
-                  {employee?.name || "Funcionário não encontrado"}
+                  {employee?.name ||
+                    schedule.employee_name ||
+                    `ID: ${schedule.employeeId}`}
                 </div>
                 <div className={styles.employeePosition}>
-                  {employee?.position}
+                  {employee?.position || schedule.position || ""}
                 </div>
                 {employee?.preference && (
                   <div className={styles.preferenceBadge}>
@@ -146,6 +152,7 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                     >
                       🔄 Trocar Funcionário
                     </button>
+
                     {selectedEmployee.show &&
                       selectedEmployee.scheduleId === schedule.id && (
                         <div className={styles.employeeSelect}>
@@ -180,6 +187,7 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                         </div>
                       )}
                   </div>
+
                   <div className={styles.notes}>
                     {editingNote === schedule.id ? (
                       <input
@@ -189,11 +197,12 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                           handleUpdateNote(schedule.id, e.target.value)
                         }
                         onKeyPress={(e) => {
-                          if (e.key === "Enter")
+                          if (e.key === "Enter") {
                             handleUpdateNote(
                               schedule.id,
                               e.currentTarget.value
                             );
+                          }
                         }}
                         autoFocus
                         className={styles.noteInput}
@@ -206,9 +215,6 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({ date }) => {
                         📝 {schedule.notes || "Clique para adicionar nota"}
                       </div>
                     )}
-                  </div>
-                  <div className={styles.dragHint}>
-                    ⋮⋮ Arraste para trocar com outro turno
                   </div>
                 </>
               )}

@@ -1,10 +1,26 @@
-import React, { createContext, useState, useEffect, ReactNode } from "react";
-import { User, AuthState, LoginCredentials } from "../types";
+import React, {
+  createContext,
+  useState,
+  useContext,
+  ReactNode,
+  useEffect,
+} from "react";
+import api from "../services/api";
 
-interface AuthContextType extends AuthState {
-  login: (credentials: LoginCredentials) => Promise<boolean>;
-  logout: () => void;
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: "admin" | "user";
+}
+
+interface AuthContextType {
+  user: User | null;
+  isAuthenticated: boolean;
   isAdmin: boolean;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<boolean>;
+  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -12,85 +28,78 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const [authState, setAuthState] = useState<AuthState>({
-    user: null,
-    isAuthenticated: false,
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true); // Começa carregando
 
+  // Carregar usuário do localStorage ao iniciar
   useEffect(() => {
+    const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      const user = JSON.parse(storedUser);
-      setAuthState({
-        user,
-        isAuthenticated: true,
-      });
+
+    console.log("🔍 Verificando persistência:", {
+      token: !!token,
+      storedUser: !!storedUser,
+    });
+
+    if (token && storedUser) {
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        setUser(parsedUser);
+        console.log("✅ Usuário carregado do localStorage:", parsedUser.email);
+      } catch (error) {
+        console.error("Erro ao carregar usuário:", error);
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+      }
     }
+    setLoading(false);
   }, []);
 
-  const login = async (credentials: LoginCredentials): Promise<boolean> => {
-    const adminEmail = "admin@exemplo.com";
-    const adminPassword = "admin123";
-    const userEmail = "usuario@exemplo.com";
-    const userPassword = "user123";
+  const login = async (email: string, password: string): Promise<boolean> => {
+    setLoading(true);
+    try {
+      const response = await api.post("/auth/login", { email, password });
+      const { token, user } = response.data;
 
-    let user: User | null = null;
-
-    if (
-      credentials.email === adminEmail &&
-      credentials.password === adminPassword
-    ) {
-      user = {
-        id: "1",
-        name: "Administrador",
-        email: adminEmail,
-        role: "admin",
-      };
-    } else if (
-      credentials.email === userEmail &&
-      credentials.password === userPassword
-    ) {
-      user = {
-        id: "2",
-        name: "Usuário Comum",
-        email: userEmail,
-        role: "user",
-      };
-    }
-
-    if (user) {
-      setAuthState({
-        user,
-        isAuthenticated: true,
+      console.log("✅ Login bem-sucedido:", {
+        email: user.email,
+        role: user.role,
       });
-      localStorage.setItem("user", JSON.stringify(user));
-      return true;
-    }
 
-    return false;
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+      setUser(user);
+
+      return true;
+    } catch (error: any) {
+      console.error("❌ Erro no login:", error.response?.data || error.message);
+      return false;
+    } finally {
+      setLoading(false);
+    }
   };
 
   const logout = () => {
-    setAuthState({
-      user: null,
-      isAuthenticated: false,
-    });
+    console.log("🚪 Logout realizado");
+    localStorage.removeItem("token");
     localStorage.removeItem("user");
+    setUser(null);
   };
 
-  const isAdmin = authState.user?.role === "admin";
+  const isAuthenticated = !!user;
+  const isAdmin = user?.role === "admin";
 
   return (
-    <AuthContext.Provider value={{ ...authState, login, logout, isAdmin }}>
+    <AuthContext.Provider
+      value={{ user, isAuthenticated, isAdmin, loading, login, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
 };
 
 export const useAuth = () => {
-  const context = React.useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
   return context;
 };

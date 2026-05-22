@@ -19,6 +19,7 @@ const Header: React.FC = () => {
           <h1>Sistema de Escala</h1>
           {isAdmin && <span className={styles.badge}>Admin</span>}
         </div>
+
         <div className={styles.userInfo}>
           <span className={styles.userName}>{user?.name}</span>
           <button onClick={handleLogout} className={styles.logoutBtn}>

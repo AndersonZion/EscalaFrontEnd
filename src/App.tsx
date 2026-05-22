@@ -5,24 +5,29 @@ import {
   Navigate,
 } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
-import { ScheduleProvider } from "./contexts/ScheduleContext";
+import { LoadingProvider } from "./contexts/LoadingContext"; // ← Primeiro
+import { ScheduleProvider } from "./contexts/ScheduleContext"; // ← Depois
+import GlobalSpinner from "./components/GlobalSpinner/GlobalSpinner";
 import Login from "./pages/Login/Login";
 import Dashboard from "./pages/Dashboard/Dashboard";
-import Schedule from "./pages/Schedule/Schedule";
-import EmployeeDetails from "./pages/EmployeeDetails/EmployeeDetails";
+import Employees from "./pages/Employees/Employees";
+import PrivateRoute from "./components/PrivateRoute/PrivateRoute";
 import Incompatibilities from "./pages/Incompatibilities/Incompatibilities";
 import Preferences from "./pages/Preferences/Preferences";
-import PrivateRoute from "./components/PrivateRoute/PrivateRoute";
-import styles from "./App.module.css";
-import EmployeeList from "./pages/EmployeeList/EmployeeList";
 import FixedGroups from "./pages/FixedGroups/FixedGroups";
+import Schedule from "./pages/Schedule/Schedule";
 
 function App() {
   return (
     <Router>
       <AuthProvider>
-        <ScheduleProvider>
-          <div className={styles.app}>
+        <LoadingProvider>
+          {" "}
+          {/* ← LoadingProvider deve envolver ScheduleProvider */}
+          <ScheduleProvider>
+            {" "}
+            {/* ← ScheduleProvider dentro do LoadingProvider */}
+            <GlobalSpinner />
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route
@@ -34,29 +39,14 @@ function App() {
                 }
               />
               <Route
-                path="/schedule"
-                element={
-                  <PrivateRoute>
-                    <Schedule />
-                  </PrivateRoute>
-                }
-              />
-              <Route
                 path="/employees"
                 element={
                   <PrivateRoute>
-                    <EmployeeList />
+                    <Employees />
                   </PrivateRoute>
                 }
               />
-              <Route
-                path="/EmployeeDetails/:id"
-                element={
-                  <PrivateRoute>
-                    <EmployeeDetails />
-                  </PrivateRoute>
-                }
-              />
+              // Adicione a rota
               <Route
                 path="/incompatibilities"
                 element={
@@ -81,10 +71,18 @@ function App() {
                   </PrivateRoute>
                 }
               />
+              <Route
+                path="/schedule"
+                element={
+                  <PrivateRoute>
+                    <Schedule />
+                  </PrivateRoute>
+                }
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </div>
-        </ScheduleProvider>
+          </ScheduleProvider>
+        </LoadingProvider>
       </AuthProvider>
     </Router>
   );

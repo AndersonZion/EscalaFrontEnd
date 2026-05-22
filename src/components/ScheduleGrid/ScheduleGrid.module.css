@@ -25,21 +25,12 @@
   border-radius: 8px;
   padding: 1rem;
   transition: all 0.3s ease;
-  cursor: grab;
-}
-
-.card:active {
-  cursor: grabbing;
 }
 
 .card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   border-color: #667eea;
-}
-
-.dragging {
-  opacity: 0.5;
 }
 
 .shiftBadge {
@@ -94,7 +85,6 @@
 
 .changeEmployeeBtn:hover {
   background: #e2e8f0;
-  transform: translateY(-1px);
 }
 
 .employeeSelect {
@@ -127,11 +117,6 @@
   border-radius: 6px;
   cursor: pointer;
   font-size: 0.8rem;
-  transition: all 0.3s ease;
-}
-
-.cancelSelectBtn:hover {
-  background: #e53e3e;
 }
 
 .notes {
@@ -157,20 +142,6 @@
   border: 1px solid #cbd5e0;
   border-radius: 4px;
   font-size: 0.875rem;
-}
-
-.noteInput:focus {
-  outline: none;
-  border-color: #667eea;
-}
-
-.dragHint {
-  font-size: 0.75rem;
-  color: #a0aec0;
-  text-align: center;
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid #e2e8f0;
 }
 
 .emptyState {

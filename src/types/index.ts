@@ -34,6 +34,8 @@ export interface Schedule {
   employeeId: string;
   shift: "day" | "night";
   notes?: string;
+  employee_name?: string;
+  position?: string;
 }
 
 export interface ManualGroupStart {

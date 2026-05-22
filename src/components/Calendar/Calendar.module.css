@@ -64,61 +64,31 @@
 .actionsSection {
   margin-bottom: 1rem;
   display: flex;
-  gap: 0.75rem;
   justify-content: center;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
-.regenerateBtn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.regenerateBtn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(102, 126, 234, 0.4);
-}
-
-.detailsBtn {
-  background: #48bb78;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.detailsBtn:hover {
-  background: #38a169;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(72, 187, 120, 0.4);
-}
-
-.manualStartBtn {
+.generateBtn {
   background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
   color: white;
   border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   transition: all 0.3s ease;
 }
 
-.manualStartBtn:hover {
+.generateBtn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+}
+
+.generateBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .weekDays {
@@ -287,254 +257,67 @@
   border: 1px solid #cbd5e0;
 }
 
-.modalTwoColumns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
-}
-
-.modalColumn {
-  display: flex;
-  flex-direction: column;
-}
-
-.groupsCards {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.groupCard {
-  background: linear-gradient(135deg, #ffffff 0%, #f7fafc 100%);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
-  border: 1px solid #e2e8f0;
-}
-
-.groupCardHeader {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 0.6rem 1rem;
-  text-align: center;
-}
-
-.groupCardBadge {
-  color: white;
-  font-weight: 700;
-  font-size: 0.85rem;
-}
-
-.groupCardBody {
-  padding: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.groupCardMember {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  background: #edf2f7;
-  border-radius: 10px;
-}
-
-.memberIcon {
-  font-size: 1.5rem;
-}
-
-.memberInfo {
-  display: flex;
-  flex-direction: column;
-}
-
-.memberName {
-  font-weight: 600;
-  color: #2d3748;
-  font-size: 0.9rem;
-}
-
-.memberPosition {
-  font-size: 0.7rem;
-  color: #718096;
-}
-
-.groupCardDivider {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #667eea;
-  background: #edf2f7;
-  padding: 0.25rem 0.5rem;
-  border-radius: 20px;
-}
-
-.sequenceCards {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  max-height: 450px;
-  overflow-y: auto;
-}
-
-.sequenceCard {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  background: white;
-  border-radius: 10px;
-  padding: 0.6rem;
-  border: 1px solid #e2e8f0;
-  transition: all 0.2s ease;
-}
-
-.sequenceCard:hover {
-  background: #f7fafc;
-  transform: translateX(4px);
-}
-
-.sequenceCardNumber {
-  width: 45px;
-  height: 45px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 1rem;
-}
-
-.sequenceCardContent {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.sequenceCardBadge {
-  background: #edf2f7;
-  color: #4a5568;
-  padding: 0.25rem 0.7rem;
-  border-radius: 20px;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-.sequenceCardMembers {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #f7fafc;
-  padding: 0.3rem 0.8rem;
-  border-radius: 20px;
-}
-
-.sequenceCardMember {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-
-.sequenceCardArrow {
-  color: #667eea;
-  font-weight: 700;
-  font-size: 0.8rem;
-}
-
-.modalFooter {
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
-  grid-column: span 2;
-}
-
-.modalNote {
-  font-size: 0.8rem;
-  color: #718096;
-  text-align: center;
-}
-
-.modalEmpty {
-  text-align: center;
-  padding: 3rem;
-  color: #718096;
-}
-
 @media (max-width: 768px) {
   .calendar {
     padding: 1rem;
   }
+
   .day {
     padding: 0.25rem;
     min-height: 60px;
   }
+
   .dayNumber {
     font-size: 0.875rem;
   }
-  .modalTwoColumns {
-    grid-template-columns: 1fr;
-    gap: 1rem;
+
+  .scheduleCount,
+  .noSchedule,
+  .noWorkDay {
+    font-size: 0.6rem;
   }
-  .modalFooter {
-    grid-column: span 1;
-  }
-  .groupCardBody {
+
+  .legend {
     flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
   }
-  .groupCardDivider {
-    transform: rotate(90deg);
+
+  .weekDay {
+    font-size: 0.7rem;
   }
+
   .actionsSection {
     flex-direction: column;
   }
-  .regenerateBtn,
-  .detailsBtn,
-  .manualStartBtn {
+
+  .generateBtn {
     width: 100%;
     text-align: center;
   }
 }
-
 /* Adicione ao final do arquivo */
-
-.generateBtn {
+.manualStartBtn {
   background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
   color: white;
   border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   transition: all 0.3s ease;
 }
 
-.generateBtn:hover:not(:disabled) {
+.manualStartBtn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
 }
 
-.generateBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.emptyScheduleMessage {
-  background: #fef3c7;
-  border-left: 4px solid #f59e0b;
-  padding: 0.75rem 1rem;
+.actionsSection {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
   margin-bottom: 1rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  color: #92400e;
-  text-align: center;
 }

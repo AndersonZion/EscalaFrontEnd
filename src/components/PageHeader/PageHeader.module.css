@@ -1,0 +1,101 @@
+/* src/components/pageHeader/PageHeader.module.css */
+
+.headerSection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  width: 100%;
+}
+
+/* Botão voltar */
+.backButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  padding: 0.5rem 1rem;
+
+  background: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+
+  color: #4a5568;
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  cursor: pointer;
+
+  transition: all 0.3s ease;
+
+  flex-shrink: 0;
+}
+
+.backButton:hover {
+  background: #f7fafc;
+  border-color: #667eea;
+  color: #667eea;
+
+  transform: translateX(-4px);
+}
+
+/* Header central */
+.header {
+  flex: 1;
+  text-align: center;
+}
+
+/* Título */
+.header h1 {
+  font-size: 2rem;
+  color: #ffffff;
+  margin: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+/* Subtítulo */
+.header p {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1rem;
+  margin: 0;
+}
+
+/* Placeholder para manter alinhamento */
+.headerPlaceholder {
+  width: 180px;
+  visibility: hidden;
+  flex-shrink: 0;
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+  .headerSection {
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+
+    margin-bottom: 1.5rem;
+  }
+
+  .backButton {
+    align-self: flex-start;
+  }
+
+  .header {
+    width: 100%;
+    text-align: center;
+  }
+
+  .header h1 {
+    font-size: 1.6rem;
+  }
+
+  .header p {
+    font-size: 0.9rem;
+  }
+
+  .headerPlaceholder {
+    display: none;
+  }
+}

@@ -1,201 +1,248 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSchedule } from "../../contexts/ScheduleContext";
 import { useAuth } from "../../contexts/AuthContext";
+import { useSchedule } from "../../contexts/ScheduleContext";
 import Header from "../../components/Header/Header";
+import PageHeader from "../../components/PageHeader/PageHeader";
 import styles from "./Incompatibilities.module.css";
 
 const Incompatibilities: React.FC = () => {
   const navigate = useNavigate();
-  const { employees, updateEmployee } = useSchedule();
   const { isAdmin } = useAuth();
-  const [selectedEmployee, setSelectedEmployee] = useState<string>("");
-  const [selectedIncompatible, setSelectedIncompatible] = useState<string>("");
+  const {
+    employees,
+    loadEmployees,
+    loadIncompatibilities,
+    addIncompatibility,
+    deleteIncompatibility,
+  } = useSchedule();
+  const [incompatibilities, setIncompatibilities] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedEmployee, setSelectedEmployee] = useState("");
+  const [selectedIncompatible, setSelectedIncompatible] = useState("");
+  const [message, setMessage] = useState<{ type: string; text: string } | null>(
+    null
+  );
 
-  const getEmployeeById = (id: string) =>
-    employees.find((emp) => emp.id === id);
-  const activeEmployees = employees.filter((emp) => emp.status === "active");
+  useEffect(() => {
+    loadData();
+  }, []);
 
-  const handleAddIncompatibility = () => {
-    if (
-      !selectedEmployee ||
-      !selectedIncompatible ||
-      selectedEmployee === selectedIncompatible
-    )
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      await loadEmployees();
+      const data = await loadIncompatibilities();
+      setIncompatibilities(data);
+    } catch (error) {
+      console.error("Erro ao carregar dados:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddIncompatibility = async () => {
+    if (!selectedEmployee || !selectedIncompatible) {
+      setMessage({ type: "error", text: "Selecione ambos os funcionários!" });
+      setTimeout(() => setMessage(null), 3000);
       return;
-    const employee = getEmployeeById(selectedEmployee);
-    const incompatible = getEmployeeById(selectedIncompatible);
-    if (employee && incompatible) {
-      const currentIncompatibles = employee.incompatibleWith || [];
-      const currentIncompatiblesOfOther = incompatible.incompatibleWith || [];
-      if (!currentIncompatibles.includes(selectedIncompatible)) {
-        updateEmployee(selectedEmployee, {
-          incompatibleWith: [...currentIncompatibles, selectedIncompatible],
-        });
-      }
-      if (!currentIncompatiblesOfOther.includes(selectedEmployee)) {
-        updateEmployee(selectedIncompatible, {
-          incompatibleWith: [...currentIncompatiblesOfOther, selectedEmployee],
-        });
-      }
     }
-    setSelectedEmployee("");
-    setSelectedIncompatible("");
+
+    if (selectedEmployee === selectedIncompatible) {
+      setMessage({
+        type: "error",
+        text: "Não é possível adicionar incompatibilidade com o mesmo funcionário!",
+      });
+      setTimeout(() => setMessage(null), 3000);
+      return;
+    }
+
+    try {
+      await addIncompatibility(selectedEmployee, selectedIncompatible);
+      await loadData();
+      setSelectedEmployee("");
+      setSelectedIncompatible("");
+      setMessage({
+        type: "success",
+        text: "Incompatibilidade adicionada com sucesso!",
+      });
+      setTimeout(() => setMessage(null), 3000);
+    } catch (error) {
+      setMessage({
+        type: "error",
+        text: "Erro ao adicionar incompatibilidade",
+      });
+      setTimeout(() => setMessage(null), 3000);
+    }
   };
 
-  const handleRemoveIncompatibility = (
-    empId: string,
-    incompatibleId: string
+  const handleRemoveIncompatibility = async (
+    emp1Id: string,
+    emp2Id: string
   ) => {
-    const employee = getEmployeeById(empId);
-    const incompatible = getEmployeeById(incompatibleId);
-    if (employee) {
-      const newIncompatibles = (employee.incompatibleWith || []).filter(
-        (id) => id !== incompatibleId
-      );
-      updateEmployee(empId, { incompatibleWith: newIncompatibles });
-    }
-    if (incompatible) {
-      const newIncompatiblesOfOther = (
-        incompatible.incompatibleWith || []
-      ).filter((id) => id !== empId);
-      updateEmployee(incompatibleId, {
-        incompatibleWith: newIncompatiblesOfOther,
-      });
+    if (window.confirm("Remover esta incompatibilidade?")) {
+      try {
+        await deleteIncompatibility(emp1Id, emp2Id);
+        await loadData();
+        setMessage({ type: "success", text: "Incompatibilidade removida!" });
+        setTimeout(() => setMessage(null), 3000);
+      } catch (error) {
+        setMessage({
+          type: "error",
+          text: "Erro ao remover incompatibilidade",
+        });
+        setTimeout(() => setMessage(null), 3000);
+      }
     }
   };
 
-  const getUniqueIncompatibilities = () => {
-    const pairs = new Set<string>();
-    const result: Array<{ emp1: any; emp2: any }> = [];
-    activeEmployees.forEach((emp) => {
-      (emp.incompatibleWith || []).forEach((incId) => {
-        const pairKey = `${emp.id}-${incId}`;
-        const reverseKey = `${incId}-${emp.id}`;
-        if (!pairs.has(reverseKey) && emp.id < incId) {
-          pairs.add(pairKey);
-          const emp2 = getEmployeeById(incId);
-          if (emp2) result.push({ emp1: emp, emp2 });
-        }
-      });
-    });
-    return result;
-  };
+  const activeEmployees = employees.filter((e) => e.status === "active");
+  const employeeMap = new Map(employees.map((e) => [e.id, e]));
 
-  const uniqueIncompatibilities = getUniqueIncompatibilities();
+  if (loading) {
+    return (
+      <div>
+        <Header />
+        <div className={styles.container}>
+          <div className={styles.loading}>Carregando...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
       <Header />
       <div className={styles.container}>
-        <button onClick={() => navigate("/")} className={styles.backButton}>
-          ← Voltar para Dashboard
-        </button>
-        <div className={styles.header}>
-          <h1>🚫 Gerenciar Incompatibilidades</h1>
-          <p>Defina quais funcionários não podem trabalhar juntos</p>
-        </div>
-        {!isAdmin ? (
-          <div className={styles.infoBox}>
-            💡 Apenas administradores podem gerenciar incompatibilidades.
+        <PageHeader
+          icon="🚫"
+          title="Incompatibilidades"
+          subtitle="Gerencie quais funcionários não podem trabalhar juntos"
+          showBackButton={true}
+          backTo="/"
+        />
+
+        {message && (
+          <div className={`${styles.message} ${styles[message.type]}`}>
+            {message.text}
           </div>
-        ) : (
-          <>
-            <div className={styles.addSection}>
-              <h3>➕ Adicionar Incompatibilidade</h3>
-              <div className={styles.addForm}>
+        )}
+
+        {isAdmin && (
+          <div className={styles.addSection}>
+            <h3>➕ Adicionar Incompatibilidade</h3>
+            <div className={styles.addForm}>
+              <div className={styles.selectGroup}>
+                <label>Funcionário</label>
                 <select
                   value={selectedEmployee}
                   onChange={(e) => setSelectedEmployee(e.target.value)}
                   className={styles.select}
                 >
-                  <option value="">Selecione um funcionário</option>
+                  <option value="">Selecione...</option>
                   {activeEmployees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
                       {emp.name} - {emp.position}
                     </option>
                   ))}
                 </select>
-                <span className={styles.arrow}>🚫 não pode trabalhar com</span>
+              </div>
+
+              <span className={styles.blockIcon}>🚫</span>
+
+              <div className={styles.selectGroup}>
+                <label>Não pode trabalhar com</label>
                 <select
                   value={selectedIncompatible}
                   onChange={(e) => setSelectedIncompatible(e.target.value)}
                   className={styles.select}
                   disabled={!selectedEmployee}
                 >
-                  <option value="">Selecione um funcionário</option>
+                  <option value="">Selecione...</option>
                   {activeEmployees
-                    .filter((emp) => emp.id !== selectedEmployee)
+                    .filter((e) => e.id !== selectedEmployee)
                     .map((emp) => (
                       <option key={emp.id} value={emp.id}>
                         {emp.name} - {emp.position}
                       </option>
                     ))}
                 </select>
-                <button
-                  onClick={handleAddIncompatibility}
-                  className={styles.addBtn}
-                  disabled={!selectedEmployee || !selectedIncompatible}
-                >
-                  Adicionar
-                </button>
               </div>
+
+              <button
+                onClick={handleAddIncompatibility}
+                className={styles.addBtn}
+                disabled={!selectedEmployee || !selectedIncompatible}
+              >
+                Adicionar
+              </button>
             </div>
-            <div className={styles.listSection}>
-              <h3>📋 Lista de Incompatibilidades</h3>
-              <div className={styles.incompatibilitiesList}>
-                {uniqueIncompatibilities.length > 0 ? (
-                  uniqueIncompatibilities.map((item, idx) => (
-                    <div key={idx} className={styles.incompatibilityCard}>
-                      <div className={styles.incompatiblePair}>
-                        <div className={styles.employeeInfo}>
-                          <span className={styles.employeeName}>
-                            {item.emp1.name}
-                          </span>
-                          <span className={styles.employeePosition}>
-                            ({item.emp1.position})
-                          </span>
-                        </div>
-                        <span className={styles.blockIcon}>🚫</span>
-                        <div className={styles.employeeInfo}>
-                          <span className={styles.employeeName}>
-                            {item.emp2.name}
-                          </span>
-                          <span className={styles.employeePosition}>
-                            ({item.emp2.position})
-                          </span>
-                        </div>
-                        <button
-                          onClick={() =>
-                            handleRemoveIncompatibility(
-                              item.emp1.id,
-                              item.emp2.id
-                            )
-                          }
-                          className={styles.removeBtn}
-                        >
-                          ✕ Remover
-                        </button>
+          </div>
+        )}
+
+        <div className={styles.listSection}>
+          <h3>📋 Lista de Incompatibilidades</h3>
+
+          {incompatibilities.length === 0 ? (
+            <div className={styles.emptyState}>
+              <p>😕 Nenhuma incompatibilidade cadastrada</p>
+              <p>
+                Adicione duplas de funcionários que não podem trabalhar juntos
+              </p>
+            </div>
+          ) : (
+            <div className={styles.incompatibilitiesGrid}>
+              {incompatibilities.map((item) => {
+                const emp1 = employeeMap.get(item.employee_id);
+                const emp2 = employeeMap.get(item.incompatible_with);
+
+                if (!emp1 || !emp2) return null;
+
+                // Mostrar apenas uma vez (evitar duplicidade)
+                if (item.employee_id > item.incompatible_with) return null;
+
+                return (
+                  <div key={item.id} className={styles.incompatibilityCard}>
+                    <div className={styles.incompatiblePair}>
+                      <div className={styles.employeeInfo}>
+                        <span className={styles.employeeName}>{emp1.name}</span>
+                        <span className={styles.employeePosition}>
+                          ({emp1.position})
+                        </span>
+                      </div>
+                      <span className={styles.blockIconSmall}>🚫</span>
+                      <div className={styles.employeeInfo}>
+                        <span className={styles.employeeName}>{emp2.name}</span>
+                        <span className={styles.employeePosition}>
+                          ({emp2.position})
+                        </span>
                       </div>
                     </div>
-                  ))
-                ) : (
-                  <div className={styles.emptyState}>
-                    <p>Nenhuma incompatibilidade cadastrada.</p>
-                    <p>
-                      Adicione acima as duplas que não podem trabalhar juntas.
-                    </p>
+                    {isAdmin && (
+                      <button
+                        onClick={() =>
+                          handleRemoveIncompatibility(
+                            item.employee_id,
+                            item.incompatible_with
+                          )
+                        }
+                        className={styles.removeBtn}
+                      >
+                        ✕ Remover
+                      </button>
+                    )}
                   </div>
-                )}
-              </div>
+                );
+              })}
             </div>
-            <div className={styles.infoBox}>
-              💡 As incompatibilidades são aplicadas automaticamente ao
-              regenerar a escala.
-              <br />O sistema evita criar grupos com duplas bloqueadas.
-            </div>
-          </>
-        )}
+          )}
+        </div>
+
+        <div className={styles.infoBox}>
+          💡 <strong>Como funciona:</strong> Funcionários marcados como
+          incompatíveis nunca serão colocados na mesma dupla ao gerar a escala
+          automaticamente.
+        </div>
       </div>
     </div>
   );

@@ -1,103 +1,130 @@
+/* Wrapper principal */
+.wrapper {
+  min-height: calc(100vh - 70px);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+/* Container principal */
 .container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 2rem 20px;
 }
 
-.welcomeSection {
-  background: white;
-  border-radius: 12px;
-  padding: 2rem;
-  margin-bottom: 2rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+/* Conteúdo */
+.content {
+  width: 100%;
 }
 
-.welcomeSection h1 {
-  font-size: 2rem;
-  color: #333;
-  margin-bottom: 0.5rem;
-}
-
-.welcomeSection p {
-  color: #718096;
-  font-size: 1rem;
-}
-
+/* Grid dos cards */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
 }
 
+/* Card */
 .card {
   background: white;
   border-radius: 12px;
-  padding: 2rem;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
+
+  padding: 1.5rem;
+
   display: flex;
   flex-direction: column;
+
+  cursor: pointer;
+
+  transition: all 0.3s ease;
+
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .card:hover {
   transform: translateY(-4px);
+
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 
+/* Ícone */
 .cardIcon {
-  font-size: 3rem;
+  font-size: 2.5rem;
   margin-bottom: 1rem;
 }
 
+/* Título */
 .card h3 {
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   color: #333;
   margin-bottom: 0.5rem;
+  font-weight: 600;
 }
 
+/* Texto */
 .card p {
   color: #718096;
+  font-size: 0.9rem;
+  line-height: 1.5;
+
   margin-bottom: 1rem;
+
+  flex: 1;
 }
 
+/* Botão */
 .cardBtn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  margin-top: 1rem;
   width: 100%;
+
+  padding: 0.7rem 1rem;
+
+  border: none;
+  border-radius: 8px;
+
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: all 0.3s ease;
 }
 
 .cardBtn:hover {
   transform: translateX(4px);
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
 }
 
+/* Responsividade */
 @media (max-width: 768px) {
   .container {
     padding: 1rem;
   }
-  .welcomeSection {
-    padding: 1rem;
-  }
-  .welcomeSection h1 {
-    font-size: 1.5rem;
-  }
+
   .grid {
     grid-template-columns: 1fr;
     gap: 1rem;
   }
+
   .card {
     padding: 1rem;
   }
+
+  .cardIcon {
+    font-size: 2rem;
+  }
+
+  .card h3 {
+    font-size: 1rem;
+  }
+
+  .card p {
+    font-size: 0.85rem;
+  }
+
   .cardBtn {
-    padding: 0.5rem;
+    font-size: 0.8rem;
   }
 }
