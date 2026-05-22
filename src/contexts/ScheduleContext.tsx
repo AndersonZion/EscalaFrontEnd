@@ -51,6 +51,10 @@ interface ScheduleContextType {
   ) => Promise<void>;
   deleteManualStart: (id: string) => Promise<void>;
   deleteScheduleByMonth: (year: number, month: number) => Promise<void>;
+  replaceEmployee: (
+    oldEmployeeId: string,
+    newEmployeeId: string
+  ) => Promise<void>;
 }
 
 const ScheduleContext = createContext<ScheduleContextType | undefined>(
@@ -454,6 +458,134 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
       setLoading(false);
     }
   };
+  // REPLACE EMPLOYEE - Versão corrigida
+
+  // REPLACE EMPLOYEE - Substituição estrutural (VERSÃO CORRIGIDA)
+  const replaceEmployee = async (
+    oldEmployeeId: string,
+    newEmployeeId: string
+  ) => {
+    setLoading(true);
+    try {
+      console.log(
+        `🔄 Substituindo funcionário ${oldEmployeeId} por ${newEmployeeId}`
+      );
+
+      // RECARREGAR FUNCIONÁRIOS PARA GARANTIR DADOS ATUALIZADOS
+      await loadEmployees();
+
+      // Buscar dados dos funcionários (usando String para comparação)
+      const oldEmployee = employees.find(
+        (e) => String(e.id) === String(oldEmployeeId)
+      );
+      const newEmployee = employees.find(
+        (e) => String(e.id) === String(newEmployeeId)
+      );
+
+      console.log("Old Employee:", oldEmployee);
+      console.log("New Employee:", newEmployee);
+
+      if (!oldEmployee || !newEmployee) {
+        throw new Error(
+          `Funcionário não encontrado! Old: ${oldEmployeeId}, New: ${newEmployeeId}`
+        );
+      }
+
+      // Verificar se o novo funcionário está ativo
+      if (newEmployee.status !== "active") {
+        throw new Error(
+          `${newEmployee.name} está com status ${newEmployee.status}. É necessário estar ATIVO!`
+        );
+      }
+
+      // 1. Verificar incompatibilidades do novo funcionário
+      const incompatibilities = await loadIncompatibilities();
+      const hasIncompatibility = incompatibilities.some(
+        (inc: any) =>
+          String(inc.employee_id) === String(newEmployeeId) ||
+          String(inc.incompatible_with) === String(newEmployeeId)
+      );
+
+      if (hasIncompatibility) {
+        throw new Error(
+          `O funcionário ${newEmployee.name} tem incompatibilidades cadastradas! Remova as incompatibilidades primeiro.`
+        );
+      }
+
+      // 2. Buscar grupos fixos
+      let groups = await loadFixedGroups();
+      let groupsUpdated = false;
+
+      // 3. Substituir nos grupos fixos
+      for (let i = 0; i < groups.length; i++) {
+        const group = groups[i];
+        if (!group || !group[0] || !group[1]) continue;
+
+        if (String(group[0].id) === String(oldEmployeeId)) {
+          groups[i][0] = newEmployee;
+          groupsUpdated = true;
+          console.log(`✅ Substituído no Grupo ${i + 1} (posição 1)`);
+        }
+        if (String(group[1].id) === String(oldEmployeeId)) {
+          groups[i][1] = newEmployee;
+          groupsUpdated = true;
+          console.log(`✅ Substituído no Grupo ${i + 1} (posição 2)`);
+        }
+      }
+
+      if (groupsUpdated) {
+        await saveFixedGroups(groups);
+        console.log("✅ Grupos fixos atualizados");
+      } else {
+        console.log("ℹ️ Funcionário não encontrado em nenhum grupo fixo");
+      }
+
+      // 4. Atualizar configurações manuais
+      const manualStarts = await loadManualStarts();
+      for (const start of manualStarts) {
+        if (String(start.employee1_id) === String(oldEmployeeId)) {
+          await addManualStart(
+            newEmployeeId,
+            start.employee2_id,
+            start.start_date,
+            start.day_type
+          );
+          await deleteManualStart(start.id);
+          console.log(
+            `✅ Configuração manual atualizada (data: ${start.start_date})`
+          );
+        }
+        if (String(start.employee2_id) === String(oldEmployeeId)) {
+          await addManualStart(
+            start.employee1_id,
+            newEmployeeId,
+            start.start_date,
+            start.day_type
+          );
+          await deleteManualStart(start.id);
+          console.log(
+            `✅ Configuração manual atualizada (data: ${start.start_date})`
+          );
+        }
+      }
+
+      // 5. Atualizar status do funcionário antigo para "inactive"
+      await updateEmployee(oldEmployeeId, { status: "inactive" });
+      console.log(`✅ Funcionário ${oldEmployee.name} marcado como INATIVO`);
+
+      // 6. Recarregar funcionários para atualizar a lista
+      await loadEmployees();
+
+      alert(
+        `✅ ${oldEmployee.name} foi substituído por ${newEmployee.name} com sucesso!`
+      );
+    } catch (err: any) {
+      console.error("❌ Erro detalhado:", err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     loadEmployees();
@@ -486,6 +618,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         addManualStart,
         deleteManualStart,
         deleteScheduleByMonth,
+        replaceEmployee,
       }}
     >
       {children}

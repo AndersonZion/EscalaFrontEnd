@@ -16,6 +16,7 @@ import Incompatibilities from "./pages/Incompatibilities/Incompatibilities";
 import Preferences from "./pages/Preferences/Preferences";
 import FixedGroups from "./pages/FixedGroups/FixedGroups";
 import Schedule from "./pages/Schedule/Schedule";
+import ReplaceEmployee from "./pages/ReplaceEmployee/ReplaceEmployee";
 
 function App() {
   return (
@@ -76,6 +77,14 @@ function App() {
                 element={
                   <PrivateRoute>
                     <Schedule />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/replace-employee"
+                element={
+                  <PrivateRoute>
+                    <ReplaceEmployee />
                   </PrivateRoute>
                 }
               />

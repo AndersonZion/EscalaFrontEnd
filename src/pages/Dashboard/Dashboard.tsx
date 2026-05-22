@@ -21,6 +21,7 @@ const Dashboard: React.FC = () => {
         />
 
         <div className={styles.grid}>
+          {/* Funcionários */}
           <div className={styles.card} onClick={() => navigate("/employees")}>
             <div className={styles.cardIcon}>👥</div>
             <h3>Funcionários</h3>
@@ -28,6 +29,15 @@ const Dashboard: React.FC = () => {
             <button className={styles.cardBtn}>Gerenciar →</button>
           </div>
 
+          {/* Preferências */}
+          <div className={styles.card} onClick={() => navigate("/preferences")}>
+            <div className={styles.cardIcon}>⭐</div>
+            <h3>Preferências</h3>
+            <p>Defina disponibilidade de dias</p>
+            <button className={styles.cardBtn}>Gerenciar →</button>
+          </div>
+
+          {/* Incompatibilidades */}
           {isAdmin && (
             <div
               className={styles.card}
@@ -40,6 +50,7 @@ const Dashboard: React.FC = () => {
             </div>
           )}
 
+          {/* Grupos Fixos */}
           {isAdmin && (
             <div
               className={styles.card}
@@ -52,6 +63,7 @@ const Dashboard: React.FC = () => {
             </div>
           )}
 
+          {/* Escalas */}
           <div className={styles.card} onClick={() => navigate("/schedule")}>
             <div className={styles.cardIcon}>📅</div>
             <h3>Escalas</h3>
@@ -59,12 +71,18 @@ const Dashboard: React.FC = () => {
             <button className={styles.cardBtn}>Visualizar →</button>
           </div>
 
-          <div className={styles.card} onClick={() => navigate("/preferences")}>
-            <div className={styles.cardIcon}>⭐</div>
-            <h3>Preferências</h3>
-            <p>Defina disponibilidade de dias</p>
-            <button className={styles.cardBtn}>Gerenciar →</button>
-          </div>
+          {/* Substituição de Funcionário - NOVO */}
+          {isAdmin && (
+            <div
+              className={styles.card}
+              onClick={() => navigate("/replace-employee")}
+            >
+              <div className={styles.cardIcon}>🔄</div>
+              <h3>Substituir Funcionário</h3>
+              <p>Substitua um funcionário permanentemente</p>
+              <button className={styles.cardBtn}>Substituir →</button>
+            </div>
+          )}
         </div>
       </div>
     </div>
