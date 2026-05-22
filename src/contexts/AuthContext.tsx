@@ -19,7 +19,10 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   loading: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (
+    email: string,
+    password: string
+  ) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
 }
 
@@ -29,7 +32,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true); // Começa carregando
+  const [loading, setLoading] = useState(true);
 
   // Carregar usuário do localStorage ao iniciar
   useEffect(() => {
@@ -55,8 +58,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     setLoading(false);
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    setLoading(true);
+  const login = async (
+    email: string,
+    password: string
+  ): Promise<{ success: boolean; error?: string }> => {
     try {
       const response = await api.post("/auth/login", { email, password });
       const { token, user } = response.data;
@@ -70,12 +75,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       localStorage.setItem("user", JSON.stringify(user));
       setUser(user);
 
-      return true;
+      return { success: true };
     } catch (error: any) {
       console.error("❌ Erro no login:", error.response?.data || error.message);
-      return false;
-    } finally {
-      setLoading(false);
+
+      let errorMessage = "Erro ao fazer login. Tente novamente.";
+
+      if (error.response?.status === 401) {
+        errorMessage = "E-mail ou senha inválidos. Verifique suas credenciais.";
+      } else if (error.response?.status === 404) {
+        errorMessage = "Usuário não encontrado. Verifique seu e-mail.";
+      } else if (error.response?.status === 500) {
+        errorMessage = "Erro no servidor. Tente novamente mais tarde.";
+      }
+
+      return { success: false, error: errorMessage };
     }
   };
 

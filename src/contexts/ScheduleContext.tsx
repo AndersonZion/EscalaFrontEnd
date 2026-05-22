@@ -10,7 +10,7 @@ import { Employee, Schedule } from "../types";
 
 interface ScheduleContextType {
   employees: Employee[];
-  schedules: Schedule[]; // ← ADICIONE ESTA LINHA
+  schedules: Schedule[];
   loading: boolean;
   error: string | null;
   loadEmployees: (status?: string) => Promise<void>;
@@ -31,7 +31,6 @@ interface ScheduleContextType {
     currentGroupIndex: number,
     currentPosition: "first" | "second"
   ) => Employee[];
-  // Funções da tela de escala
   getSchedulesByDate: (date: string) => Schedule[];
   getEmployeeById: (id: string) => Employee | undefined;
   generateSchedule: (year: number, month: number) => Promise<any>;
@@ -41,7 +40,6 @@ interface ScheduleContextType {
     employeeId: string,
     notes?: string
   ) => Promise<any>;
-  // Funções
   loadManualStarts: () => Promise<any[]>;
   addManualStart: (
     employee1Id: string,
@@ -68,21 +66,28 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  // LOAD EMPLOYEES
+  // LOAD EMPLOYEES - Só carrega se tiver token
   const loadEmployees = async (status?: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      console.log("⏸️ Sem token, não carregando funcionários");
+      return;
+    }
+
     setLoading(true);
     try {
       const params = status && status !== "all" ? `?status=${status}` : "";
       const response = await api.get(`/employees${params}`);
       setEmployees(response.data);
+      localStorage.setItem("employees_cache", JSON.stringify(response.data));
       setError(null);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao carregar funcionários");
       if (err.response?.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        window.location.href = "/login";
+        console.log("⏸️ Não autenticado, aguardando login");
+      } else {
+        setError(err.response?.data?.error || "Erro ao carregar funcionários");
       }
     } finally {
       setLoading(false);
@@ -200,7 +205,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     } catch (error) {
       console.error("❌ Erro ao gerar grupos via API:", error);
 
-      // Fallback: gerar localmente
       const activeEmployees = employees.filter((e) => e.status === "active");
       const shuffled = [...activeEmployees];
       for (let i = shuffled.length - 1; i > 0; i--) {
@@ -286,9 +290,8 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
   // FUNÇÕES DA TELA DE ESCALA
   // ============================================
 
-  // Buscar escalas por data - CORRIGIDO
   const getSchedulesByDate = (date: string): Schedule[] => {
-    const searchDate = date.split("T")[0]; // Garantir formato YYYY-MM-DD
+    const searchDate = date.split("T")[0];
     console.log(`🔍 Buscando escalas para data: ${searchDate}`);
     console.log(`📋 Total de schedules: ${schedules.length}`);
 
@@ -301,12 +304,18 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     return filtered;
   };
 
-  // Buscar funcionário por ID
   const getEmployeeById = (id: string): Employee | undefined => {
-    return employees.find((emp) => emp.id === id);
+    let emp = employees.find((e) => String(e.id) === String(id));
+    if (!emp) {
+      const cached = localStorage.getItem("employees_cache");
+      if (cached) {
+        const employeesList = JSON.parse(cached);
+        emp = employeesList.find((e: any) => String(e.id) === String(id));
+      }
+    }
+    return emp;
   };
 
-  // Gerar escala para o mês
   const generateSchedule = async (year: number, month: number) => {
     setLoading(true);
     try {
@@ -315,10 +324,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         `/generate-schedule/generate/${year}/${month}`
       );
       console.log("✅ Escala gerada:", response.data);
-
-      // Recarregar a escala após gerar
       await loadSchedule(year, month);
-
       return response.data;
     } catch (err: any) {
       console.error("❌ Erro ao gerar escala:", err);
@@ -329,7 +335,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     }
   };
 
-  // Carregar escala do mês
   const loadSchedule = async (
     year: number,
     month: number
@@ -341,7 +346,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
 
       const formattedSchedules: Schedule[] = response.data.map((item: any) => ({
         id: String(item.id),
-        date: item.date.split("T")[0], // ← CORREÇÃO: pegar apenas YYYY-MM-DD
+        date: item.date.split("T")[0],
         employeeId: String(item.employee_id),
         shift: item.shift,
         notes: item.notes || "",
@@ -349,9 +354,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         position: item.position,
       }));
 
-      console.log("✅ Primeiro schedule formatado:", formattedSchedules[0]);
-      console.log("✅ Data formatada:", formattedSchedules[0]?.date);
-
+      console.log("✅ Escala formatada:", formattedSchedules.length);
       setSchedules(formattedSchedules);
 
       const storageKey = `schedules_${year}_${month}`;
@@ -366,7 +369,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     }
   };
 
-  // Atualizar escala (troca manual)
   const updateSchedule = async (
     id: string,
     employeeId: string,
@@ -381,7 +383,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
       });
       console.log("✅ Escala atualizada:", response.data);
 
-      // Recarregar a escala atual
       const currentDate = new Date();
       await loadSchedule(currentDate.getFullYear(), currentDate.getMonth() + 1);
 
@@ -395,7 +396,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
     }
   };
 
-  // Implementar as funções
   const loadManualStarts = async () => {
     try {
       const response = await api.get("/manual-starts");
@@ -433,23 +433,16 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
       throw error;
     }
   };
-  // DELETE SCHEDULE BY MONTH
+
   const deleteScheduleByMonth = async (year: number, month: number) => {
     setLoading(true);
     try {
       console.log(`🗑️ Excluindo escala para ${month}/${year}...`);
-
-      // Excluir do backend
       await api.delete(`/generate-schedule/${year}/${month}`);
-
-      // Excluir do localStorage
       const storageKey = `schedules_${year}_${month}`;
       localStorage.removeItem(storageKey);
-
-      // Limpar schedules do estado
       setSchedules([]);
-
-      console.log(`✅ Escala de ${month}/${year} excluída com sucesso!`);
+      console.log(`✅ Escala de ${month}/${year} excluída!`);
     } catch (err: any) {
       console.error("❌ Erro ao excluir escala:", err);
       setError(err.response?.data?.error || "Erro ao excluir escala");
@@ -458,9 +451,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
       setLoading(false);
     }
   };
-  // REPLACE EMPLOYEE - Versão corrigida
 
-  // REPLACE EMPLOYEE - Substituição estrutural (VERSÃO CORRIGIDA)
   const replaceEmployee = async (
     oldEmployeeId: string,
     newEmployeeId: string
@@ -471,10 +462,8 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         `🔄 Substituindo funcionário ${oldEmployeeId} por ${newEmployeeId}`
       );
 
-      // RECARREGAR FUNCIONÁRIOS PARA GARANTIR DADOS ATUALIZADOS
       await loadEmployees();
 
-      // Buscar dados dos funcionários (usando String para comparação)
       const oldEmployee = employees.find(
         (e) => String(e.id) === String(oldEmployeeId)
       );
@@ -482,23 +471,16 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         (e) => String(e.id) === String(newEmployeeId)
       );
 
-      console.log("Old Employee:", oldEmployee);
-      console.log("New Employee:", newEmployee);
-
       if (!oldEmployee || !newEmployee) {
-        throw new Error(
-          `Funcionário não encontrado! Old: ${oldEmployeeId}, New: ${newEmployeeId}`
-        );
+        throw new Error(`Funcionário não encontrado!`);
       }
 
-      // Verificar se o novo funcionário está ativo
       if (newEmployee.status !== "active") {
         throw new Error(
           `${newEmployee.name} está com status ${newEmployee.status}. É necessário estar ATIVO!`
         );
       }
 
-      // 1. Verificar incompatibilidades do novo funcionário
       const incompatibilities = await loadIncompatibilities();
       const hasIncompatibility = incompatibilities.some(
         (inc: any) =>
@@ -508,15 +490,13 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
 
       if (hasIncompatibility) {
         throw new Error(
-          `O funcionário ${newEmployee.name} tem incompatibilidades cadastradas! Remova as incompatibilidades primeiro.`
+          `O funcionário ${newEmployee.name} tem incompatibilidades cadastradas!`
         );
       }
 
-      // 2. Buscar grupos fixos
       let groups = await loadFixedGroups();
       let groupsUpdated = false;
 
-      // 3. Substituir nos grupos fixos
       for (let i = 0; i < groups.length; i++) {
         const group = groups[i];
         if (!group || !group[0] || !group[1]) continue;
@@ -524,23 +504,17 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         if (String(group[0].id) === String(oldEmployeeId)) {
           groups[i][0] = newEmployee;
           groupsUpdated = true;
-          console.log(`✅ Substituído no Grupo ${i + 1} (posição 1)`);
         }
         if (String(group[1].id) === String(oldEmployeeId)) {
           groups[i][1] = newEmployee;
           groupsUpdated = true;
-          console.log(`✅ Substituído no Grupo ${i + 1} (posição 2)`);
         }
       }
 
       if (groupsUpdated) {
         await saveFixedGroups(groups);
-        console.log("✅ Grupos fixos atualizados");
-      } else {
-        console.log("ℹ️ Funcionário não encontrado em nenhum grupo fixo");
       }
 
-      // 4. Atualizar configurações manuais
       const manualStarts = await loadManualStarts();
       for (const start of manualStarts) {
         if (String(start.employee1_id) === String(oldEmployeeId)) {
@@ -551,9 +525,6 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
             start.day_type
           );
           await deleteManualStart(start.id);
-          console.log(
-            `✅ Configuração manual atualizada (data: ${start.start_date})`
-          );
         }
         if (String(start.employee2_id) === String(oldEmployeeId)) {
           await addManualStart(
@@ -563,17 +534,10 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
             start.day_type
           );
           await deleteManualStart(start.id);
-          console.log(
-            `✅ Configuração manual atualizada (data: ${start.start_date})`
-          );
         }
       }
 
-      // 5. Atualizar status do funcionário antigo para "inactive"
       await updateEmployee(oldEmployeeId, { status: "inactive" });
-      console.log(`✅ Funcionário ${oldEmployee.name} marcado como INATIVO`);
-
-      // 6. Recarregar funcionários para atualizar a lista
       await loadEmployees();
 
       alert(
@@ -581,6 +545,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
       );
     } catch (err: any) {
       console.error("❌ Erro detalhado:", err);
+      alert(err.message);
       throw err;
     } finally {
       setLoading(false);
@@ -588,7 +553,11 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   useEffect(() => {
-    loadEmployees();
+    const token = localStorage.getItem("token");
+    if (token) {
+      loadEmployees();
+    }
+    setIsInitialized(true);
   }, []);
 
   return (

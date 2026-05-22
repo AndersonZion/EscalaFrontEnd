@@ -9,16 +9,30 @@ const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    const success = await login(email, password);
-    if (success) {
-      navigate("/");
-    } else {
-      setError("E-mail ou senha inválidos");
+    // Evitar múltiplos envios
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
+    try {
+      const result = await login(email, password);
+
+      if (result.success) {
+        // Redirecionar apenas se o login foi bem-sucedido
+        navigate("/");
+      } else {
+        // Exibir mensagem de erro
+        setError(result.error || "E-mail ou senha inválidos");
+      }
+    } catch (err) {
+      setError("Erro ao fazer login. Tente novamente.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -43,6 +57,7 @@ const Login: React.FC = () => {
               className={styles.input}
               placeholder="admin@exemplo.com"
               required
+              disabled={isSubmitting}
             />
           </div>
 
@@ -58,13 +73,18 @@ const Login: React.FC = () => {
               className={styles.input}
               placeholder="••••••"
               required
+              disabled={isSubmitting}
             />
           </div>
 
           {error && <div className={styles.error}>{error}</div>}
 
-          <button type="submit" disabled={loading} className={styles.button}>
-            {loading ? "Entrando..." : "Entrar"}
+          <button
+            type="submit"
+            disabled={loading || isSubmitting}
+            className={styles.button}
+          >
+            {loading || isSubmitting ? "Entrando..." : "Entrar"}
           </button>
 
           <div className={styles.demoInfo}>
