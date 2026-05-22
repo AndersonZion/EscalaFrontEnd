@@ -50,6 +50,7 @@ interface ScheduleContextType {
     dayType: string
   ) => Promise<void>;
   deleteManualStart: (id: string) => Promise<void>;
+  deleteScheduleByMonth: (year: number, month: number) => Promise<void>;
 }
 
 const ScheduleContext = createContext<ScheduleContextType | undefined>(
@@ -428,6 +429,31 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
       throw error;
     }
   };
+  // DELETE SCHEDULE BY MONTH
+  const deleteScheduleByMonth = async (year: number, month: number) => {
+    setLoading(true);
+    try {
+      console.log(`🗑️ Excluindo escala para ${month}/${year}...`);
+
+      // Excluir do backend
+      await api.delete(`/generate-schedule/${year}/${month}`);
+
+      // Excluir do localStorage
+      const storageKey = `schedules_${year}_${month}`;
+      localStorage.removeItem(storageKey);
+
+      // Limpar schedules do estado
+      setSchedules([]);
+
+      console.log(`✅ Escala de ${month}/${year} excluída com sucesso!`);
+    } catch (err: any) {
+      console.error("❌ Erro ao excluir escala:", err);
+      setError(err.response?.data?.error || "Erro ao excluir escala");
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     loadEmployees();
@@ -459,6 +485,7 @@ export const ScheduleProvider: React.FC<{ children: ReactNode }> = ({
         loadManualStarts,
         addManualStart,
         deleteManualStart,
+        deleteScheduleByMonth,
       }}
     >
       {children}

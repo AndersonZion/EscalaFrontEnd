@@ -27,8 +27,14 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
   const [isManualStartModalOpen, setIsManualStartModalOpen] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [generating, setGenerating] = useState(false);
-  const { getSchedulesByDate, schedules, loadSchedule, generateSchedule } =
-    useSchedule();
+  const [deleting, setDeleting] = useState(false);
+  const {
+    getSchedulesByDate,
+    schedules,
+    loadSchedule,
+    generateSchedule,
+    deleteScheduleByMonth,
+  } = useSchedule();
   const { isAdmin } = useAuth();
   const previousMonthRef = useRef<string>("");
 
@@ -76,6 +82,36 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
       alert("❌ Erro ao gerar escala. Tente novamente.");
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleDeleteSchedule = async () => {
+    if (!isAdmin) return;
+
+    const confirmDelete = window.confirm(
+      `⚠️ ATENÇÃO: Você está prestes a EXCLUIR TODA a escala de ${format(
+        currentMonth,
+        "MMMM 'de' yyyy",
+        { locale: ptBR }
+      )}.\n\nEsta ação não pode ser desfeita!\n\nDeseja continuar?`
+    );
+
+    if (!confirmDelete) return;
+
+    setDeleting(true);
+    try {
+      await deleteScheduleByMonth(year, month);
+      alert(
+        `🗑️ Escala de ${format(currentMonth, "MMMM 'de' yyyy", {
+          locale: ptBR,
+        })} excluída com sucesso!`
+      );
+      // Recarregar a página para atualizar o calendário
+      window.location.reload();
+    } catch (error) {
+      alert("❌ Erro ao excluir escala. Tente novamente.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -129,8 +165,17 @@ const Calendar: React.FC<CalendarProps> = ({ onDateSelect, selectedDate }) => {
               disabled={generating}
               className={styles.generateBtn}
             >
-              {generating ? "⏳ Gerando..." : "🎲 Gerar Escala do Mês"}
+              {generating ? "⏳ Gerando..." : "🎲 Gerar Escala"}
             </button>
+            {hasScheduleForMonth && (
+              <button
+                onClick={handleDeleteSchedule}
+                disabled={deleting}
+                className={styles.deleteBtn}
+              >
+                {deleting ? "⏳ Excluindo..." : "🗑️ Excluir Escala"}
+              </button>
+            )}
             <button
               onClick={() => setIsManualStartModalOpen(true)}
               className={styles.manualStartBtn}
