@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:3333/api";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3333/api";
 
 const MIN_LOADING_TIME = 800;
 // 300 = rápido
