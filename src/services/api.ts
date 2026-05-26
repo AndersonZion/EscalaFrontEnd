@@ -2,6 +2,8 @@ import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3333/api";
 
+console.log("API URL:", import.meta.env.VITE_API_URL);
+
 const MIN_LOADING_TIME = 800;
 // 300 = rápido
 // 800 = equilibrado
