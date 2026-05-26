@@ -89,7 +89,7 @@ const Login: React.FC = () => {
 
           <div className={styles.demoInfo}>
             <p>Credenciais de demonstração:</p>
-            <p>Admin: admin@exemplo.com / admin123</p>
+
             <p>User: usuario@exemplo.com / user123</p>
           </div>
         </form>

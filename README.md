@@ -381,3 +381,5 @@ Sistema de aprovação - Pedidos de troca entre funcionários
 Documentação gerada em: 19/05/2026
 Versão do projeto: 1.0.0
 Stack: React + Vite + TypeScript + date-fns
+
+{/_ <p>Admin: admin@exemplo.com / admin123</p> _/}
